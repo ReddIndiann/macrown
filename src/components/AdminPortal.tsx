@@ -560,7 +560,7 @@ export default function AdminPortal({
       );
       setSimpleMailBody(
         lang === 'de'
-          ? `${greeting}\n\nals geschätzte Kundin unseres Hauses möchten wir Ihnen bevorzugten Vorab-Zugang zu unserer neuen, streng limitierten Collection gewähren:\n\n★ 48 STUNDEN VOR DEM OFFIZIELLEN DROP\n★ ECHTHAARPERÜCKEN IN MEISTERHAFTEM DOUBLE DRAWN & HD LACE\n★ PERSÖNLICHE ATELIER-BERATUNG\n\nIhr persönlicher VIP-Schlüssel: PRIVÉ-ATELIER-2026\n\nWir freuen uns darauf, Sie im virtuellen Atelier oder im privaten Salon begrüßen zu dürfen.\n\nMit vorzüglicher Hochachtung,\nMacrown Hair Atelier Düsseldorf`
+          ? `${greeting}\n\nals geschätzte Kundin unseres Hauses möchten wir Ihnen bevorzugten Vorab-Zugang zu unserer neuen, streng limitierten Collection gewähren:\n\n• 48 STUNDEN VOR DEM OFFIZIELLEN DROP\n• ECHTHAARPERÜCKEN IN MEISTERHAFTEM DOUBLE DRAWN & HD LACE\n• PERSÖNLICHE ATELIER-BERATUNG\n\nIhr persönlicher VIP-Schlüssel: PRIVÉ-ATELIER-2026\n\nWir freuen uns darauf, Sie im virtuellen Atelier oder im privaten Salon begrüßen zu dürfen.\n\nMit vorzüglicher Hochachtung,\nMacrown Hair Atelier Düsseldorf`
           : `${greeting}\n\nAs a cherished client of Macrown, we are delighted to grant you exclusive advance access to our upcoming limited collection 48 hours before public release.\n\nYour VIP Pass: PRIVÉ-ATELIER-2026\n\nWarm regards,\nMacrown Hair Atelier`
       );
     } else {
@@ -1252,9 +1252,12 @@ export default function AdminPortal({
           <button
             type="button"
             onClick={onExitAdmin}
-            className="text-xs font-display uppercase tracking-widest text-white/70 hover:text-[#DEA43E] transition-colors flex items-center gap-2"
+            className="text-xs font-display uppercase tracking-widest text-white/70 hover:text-[#DEA43E] transition-colors inline-flex items-center gap-2"
           >
-            <span>{lang === 'de' ? '← Zurück zum Online-Shop' : '← Back to Online Store'}</span>
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+            </svg>
+            <span>{lang === 'de' ? 'Zurück zum Online-Shop' : 'Back to Online Store'}</span>
           </button>
 
           {/* Language Switcher */}
@@ -1394,8 +1397,11 @@ export default function AdminPortal({
               <div className="text-[9.5px] font-display uppercase tracking-widest text-[#7A7A7A] font-semibold flex items-center gap-2">
                 <span>MACROWN ATELIER OS</span>
                 {isSuperAdmin ? (
-                  <span className="text-[8.5px] text-[#DEA43E] font-bold bg-[#DEA43E]/10 px-1.5 py-0.2 rounded-[1px] border border-[#DEA43E]/30">
-                    ★ SUPER ADMIN MODE
+                  <span className="text-[8.5px] text-[#DEA43E] font-bold bg-[#DEA43E]/10 px-1.5 py-0.2 rounded-[1px] border border-[#DEA43E]/30 inline-flex items-center gap-1">
+                    <svg className="w-2.5 h-2.5 fill-[#DEA43E]" viewBox="0 0 20 20">
+                      <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                    </svg>
+                    <span>SUPER ADMIN MODE</span>
                   </span>
                 ) : (
                   <span className="text-[8.5px] text-slate-500 font-semibold bg-slate-100 px-1.5 py-0.2 rounded-[1px]">
@@ -1467,10 +1473,12 @@ export default function AdminPortal({
             <button
               type="button"
               onClick={onExitAdmin}
-              className="px-3 py-1.5 text-xs text-[#0D0D0D] hover:text-[#DEA43E] border border-[#E8E6E1] hover:border-[#DEA43E] rounded-[2px] transition-colors hidden sm:flex items-center gap-1 font-display uppercase tracking-wider font-medium"
+              className="px-3 py-1.5 text-xs text-[#0D0D0D] hover:text-[#DEA43E] border border-[#E8E6E1] hover:border-[#DEA43E] rounded-[2px] transition-colors hidden sm:flex items-center gap-1.5 font-display uppercase tracking-wider font-medium"
             >
               <span>{lang === 'de' ? 'Shop' : 'Shop'}</span>
-              <span>↗</span>
+              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+              </svg>
             </button>
           </div>
         </header>
@@ -1716,7 +1724,10 @@ export default function AdminPortal({
                                   className="px-2.5 py-1 text-xs text-[#8B6B23] hover:text-[#0D0D0D] border border-[#DEA43E]/40 hover:bg-[#FDF9F0] rounded-[1px] transition-colors flex items-center gap-1 font-display uppercase tracking-wider text-[10px]"
                                   title={lang === 'de' ? 'Im Online-Shop ansehen' : 'View in Live Store'}
                                 >
-                                  <span>👁</span>
+                                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                  </svg>
                                   <span className="hidden sm:inline">{lang === 'de' ? 'Im Shop' : 'View'}</span>
                                 </button>
                                 <button
@@ -1943,8 +1954,11 @@ export default function AdminPortal({
                                 <span className="block text-[10px] font-mono text-[#555555]">
                                   {order.transactionId || 'PP-TX-CONFIRMED'}
                                 </span>
-                                <span className="block text-[9.5px] text-emerald-800 font-display uppercase tracking-widest font-bold">
-                                  ✓ Käuferschutz Aktiv
+                                <span className="text-[9.5px] text-emerald-800 font-display uppercase tracking-widest font-bold inline-flex items-center gap-1">
+                                  <svg className="w-2.5 h-2.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                                  </svg>
+                                  <span>Käuferschutz Aktiv</span>
                                 </span>
                               </div>
                             </td>
@@ -2099,9 +2113,12 @@ export default function AdminPortal({
                     <button
                       type="button"
                       onClick={() => setActiveTab('config')}
-                      className="text-[10.5px] font-display uppercase tracking-wider text-white/70 hover:text-white bg-white/10 hover:bg-white/15 px-3 py-1 rounded-[1px] border border-white/15 transition-all cursor-pointer"
+                      className="text-[10.5px] font-display uppercase tracking-wider text-white/70 hover:text-white bg-white/10 hover:bg-white/15 px-3 py-1 rounded-[1px] border border-white/15 transition-all cursor-pointer inline-flex items-center gap-1"
                     >
-                      {lang === 'de' ? 'SMTP Konfig ↗' : 'SMTP Settings ↗'}
+                      <span>{lang === 'de' ? 'SMTP Konfig' : 'SMTP Settings'}</span>
+                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                      </svg>
                     </button>
                   )}
                 </div>
@@ -2111,8 +2128,10 @@ export default function AdminPortal({
               {simpleMailSuccessToast && (
                 <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-[2px] text-xs flex items-center justify-between shadow-xs animate-fadeIn">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-6 h-6 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 shrink-0 font-bold">
-                      ✓
+                    <div className="w-6 h-6 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 shrink-0">
+                      <svg className="w-3.5 h-3.5 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                      </svg>
                     </div>
                     <div>
                       <span className="font-bold block text-emerald-800">
@@ -2186,7 +2205,9 @@ export default function AdminPortal({
                         : 'bg-white text-[#555] border-[#E8E6E1] hover:border-[#0D0D0D]'
                         }`}
                     >
-                      <span>✉️</span>
+                      <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
+                      </svg>
                       <span>{lang === 'de' ? 'Freie Nachricht' : 'Custom Note'}</span>
                     </button>
 
@@ -2198,7 +2219,9 @@ export default function AdminPortal({
                         : 'bg-white text-[#555] border-[#E8E6E1] hover:border-[#0D0D0D]'
                         }`}
                     >
-                      <span>📦</span>
+                      <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />
+                      </svg>
                       <span>{lang === 'de' ? 'Bestell- & Versandstatus' : 'Order & Shipping Update'}</span>
                     </button>
 
@@ -2210,7 +2233,9 @@ export default function AdminPortal({
                         : 'bg-white text-[#555] border-[#E8E6E1] hover:border-[#0D0D0D]'
                         }`}
                     >
-                      <span>✨</span>
+                      <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9L12 2Z" />
+                      </svg>
                       <span>{lang === 'de' ? 'Haarpflege-Leitfaden' : 'Hair Care & Maintenance'}</span>
                     </button>
 
@@ -2222,7 +2247,9 @@ export default function AdminPortal({
                         : 'bg-white text-[#555] border-[#E8E6E1] hover:border-[#0D0D0D]'
                         }`}
                     >
-                      <span>🧾</span>
+                      <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                      </svg>
                       <span>{lang === 'de' ? 'Rechnungs- & Zahlungsbeleg' : 'Payment Confirmation'}</span>
                     </button>
 
@@ -2234,7 +2261,9 @@ export default function AdminPortal({
                         : 'bg-white text-[#555] border-[#E8E6E1] hover:border-[#0D0D0D]'
                         }`}
                     >
-                      <span>👑</span>
+                      <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 18h18M4 14l3-7 5 5 5-5 3 7H4z" />
+                      </svg>
                       <span>{lang === 'de' ? 'Macrown Privé VIP-Einladung' : 'VIP Club Invitation'}</span>
                     </button>
                   </div>
@@ -2502,9 +2531,11 @@ export default function AdminPortal({
                               <span className="font-medium">{mail.subject}</span>
                             </td>
                             <td className="py-3 px-3 align-top text-center whitespace-nowrap">
-                              <span className="text-[9.5px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-[1px] border border-emerald-200 font-semibold inline-flex items-center gap-1">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                {lang === 'de' ? '✓ Zugestellt' : '✓ Delivered'}
+                              <span className="text-[9.5px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-[1px] border border-emerald-200 font-semibold inline-flex items-center gap-1.5">
+                                <svg className="w-2.5 h-2.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                                </svg>
+                                <span>{lang === 'de' ? 'Zugestellt' : 'Delivered'}</span>
                               </span>
                             </td>
                             <td className="py-3 px-3 align-top text-right whitespace-nowrap">
@@ -3029,8 +3060,11 @@ export default function AdminPortal({
                       </div>
                     ))}
                   {products.filter((p) => p.stockStatus === 'out_of_stock' || p.stockStatus === 'low_stock' || (p.stockQuantity ?? 10) <= 3).length === 0 && (
-                    <div className="py-8 text-center text-xs text-emerald-700">
-                      ✓ {lang === 'de' ? 'Alle Produkte haben ausreichenden Lagerbestand!' : 'All products have optimal stock levels!'}
+                    <div className="py-8 text-center text-xs text-emerald-700 flex items-center justify-center gap-1.5">
+                      <svg className="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                      </svg>
+                      <span>{lang === 'de' ? 'Alle Produkte haben ausreichenden Lagerbestand!' : 'All products have optimal stock levels!'}</span>
                     </div>
                   )}
                 </div>
@@ -3067,8 +3101,11 @@ export default function AdminPortal({
                         </span>
                       </div>
                       <p className="text-xs text-[#7A7A7A] mb-4">{lang === 'de' ? cat.descDe : cat.descEn}</p>
-                      <span className="text-[10px] font-display uppercase tracking-widest text-[#DEA43E] font-semibold">
-                        {lang === 'de' ? 'Im Inventar filtern →' : 'Filter in Inventory →'}
+                      <span className="text-[10px] font-display uppercase tracking-widest text-[#DEA43E] font-semibold inline-flex items-center gap-1">
+                        <span>{lang === 'de' ? 'Im Inventar filtern' : 'Filter in Inventory'}</span>
+                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                        </svg>
                       </span>
                     </div>
                   );
@@ -3161,8 +3198,11 @@ export default function AdminPortal({
                     </div>
 
                     <div className="flex items-center gap-2 self-stretch sm:self-auto">
-                      <span className="text-[10px] font-display uppercase tracking-widest text-[#DEA43E] bg-[#DEA43E]/10 px-2 py-1 rounded-[1px] border border-[#DEA43E]/30">
-                        ★ SUPER ADMIN CONFIG
+                      <span className="text-[10px] font-display uppercase tracking-widest text-[#DEA43E] bg-[#DEA43E]/10 px-2 py-1 rounded-[1px] border border-[#DEA43E]/30 inline-flex items-center gap-1">
+                        <svg className="w-2.5 h-2.5 fill-[#DEA43E]" viewBox="0 0 20 20">
+                          <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                        </svg>
+                        <span>SUPER ADMIN CONFIG</span>
                       </span>
                     </div>
                   </div>
@@ -3267,10 +3307,19 @@ export default function AdminPortal({
                             <button
                               type="button"
                               onClick={() => setShowSmtpPassword(!showSmtpPassword)}
-                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-black text-xs"
+                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-black p-1"
                               title={showSmtpPassword ? (lang === 'de' ? 'Passwort verbergen' : 'Hide password') : (lang === 'de' ? 'Passwort anzeigen' : 'Show password')}
                             >
-                              {showSmtpPassword ? '🙈' : '👁️'}
+                              {showSmtpPassword ? (
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+                                </svg>
+                              ) : (
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                </svg>
+                              )}
                             </button>
                           </div>
                         </div>
@@ -3438,7 +3487,10 @@ export default function AdminPortal({
                       <div className="mt-4 p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-[2px] text-xs space-y-1">
                         <div className="flex items-center justify-between">
                           <span className="font-bold flex items-center gap-1.5 text-emerald-700">
-                            ✓ {lang === 'de' ? 'SMTP Verbindung Bestätigt' : 'SMTP Connection Verified'}
+                            <svg className="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span>{lang === 'de' ? 'SMTP Verbindung Bestätigt' : 'SMTP Connection Verified'}</span>
                           </span>
                           <span className="text-[10px] font-mono text-emerald-600">{testEmailResult.timestamp}</span>
                         </div>
@@ -3506,8 +3558,8 @@ export default function AdminPortal({
                             onChange={(e) => setPayPalConfigForm({ ...payPalConfigForm, mode: e.target.value as 'live' | 'sandbox' })}
                             className="w-full bg-[#F9F8F6] border border-[#E8E6E1] rounded-[2px] px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#DEA43E]"
                           >
-                            <option value="live">● Live (Echte Kundenzahlungen & Karten)</option>
-                            <option value="sandbox">○ Sandbox (Testmodus)</option>
+                            <option value="live">Live (Echte Kundenzahlungen & Karten)</option>
+                            <option value="sandbox">Sandbox (Testmodus)</option>
                           </select>
                         </div>
 
@@ -3567,8 +3619,11 @@ export default function AdminPortal({
                         <div className="flex items-center justify-between mb-1">
                           <label className="text-[11px] font-display uppercase tracking-wider text-[#666666] font-semibold flex items-center gap-1.5">
                             <span>{lang === 'de' ? 'PayPal Secret Key' : 'PayPal Secret Key'}</span>
-                            <span className="text-[9.5px] font-mono font-normal text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
-                              🔒 Server ENV
+                            <span className="text-[9.5px] font-mono font-normal text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 inline-flex items-center gap-1">
+                              <svg className="w-2.5 h-2.5 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+                              </svg>
+                              <span>Server ENV</span>
                             </span>
                           </label>
                           <button
@@ -3689,7 +3744,10 @@ export default function AdminPortal({
                             <td className="py-3 px-4">
                               {user.role === 'super_admin' ? (
                                 <span className="text-[9.5px] font-display font-bold uppercase tracking-wider text-[#DEA43E] bg-[#DEA43E]/15 px-2 py-0.5 rounded-[1px] border border-[#DEA43E]/40 inline-flex items-center gap-1">
-                                  ★ SUPER ADMIN
+                                  <svg className="w-2.5 h-2.5 fill-[#DEA43E]" viewBox="0 0 20 20">
+                                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                                  </svg>
+                                  <span>SUPER ADMIN</span>
                                 </span>
                               ) : (
                                 <span className="text-[9.5px] font-display font-semibold uppercase tracking-wider text-slate-600 bg-slate-100 px-2 py-0.5 rounded-[1px] border border-slate-300 inline-flex items-center">
@@ -3718,10 +3776,13 @@ export default function AdminPortal({
                                   <button
                                     type="button"
                                     onClick={() => handleToggleAdminRole(user.id)}
-                                    className="px-2 py-1 bg-white hover:bg-gray-100 border border-[#E8E6E1] text-[10.5px] rounded-[1px] text-[#0D0D0D] transition-colors"
+                                    className="px-2 py-1 bg-white hover:bg-gray-100 border border-[#E8E6E1] text-[10.5px] rounded-[1px] text-[#0D0D0D] transition-colors inline-flex items-center gap-1"
                                     title={lang === 'de' ? 'Rolle wechseln' : 'Toggle Role'}
                                   >
-                                    {user.role === 'super_admin' ? '↓ Admin' : '↑ Super Admin'}
+                                    <svg className="w-3 h-3 text-[#888]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+                                    </svg>
+                                    <span>{user.role === 'super_admin' ? 'Admin' : 'Super Admin'}</span>
                                   </button>
                                   <button
                                     type="button"
@@ -3736,10 +3797,12 @@ export default function AdminPortal({
                                   <button
                                     type="button"
                                     onClick={() => handleDeleteAdminUser(user.id)}
-                                    className="px-2 py-1 border border-rose-200 text-rose-600 hover:bg-rose-50 text-[10.5px] rounded-[1px] transition-colors"
+                                    className="px-2 py-1 border border-rose-200 text-rose-600 hover:bg-rose-50 text-[10.5px] rounded-[1px] transition-colors inline-flex items-center"
                                     title={lang === 'de' ? 'Entfernen' : 'Delete'}
                                   >
-                                    ✕
+                                    <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
                                   </button>
                                 </>
                               ) : isOwnerUser ? (
@@ -3767,14 +3830,37 @@ export default function AdminPortal({
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                   <div className="p-4 bg-[#F9F8F6] border border-[#E8E6E1] rounded-[2px] space-y-2">
-                    <div className="flex items-center gap-2 font-display uppercase font-bold text-[#DEA43E] text-xs">
-                      <span>★ SUPER ADMIN</span>
+                    <div className="flex items-center gap-1.5 font-display uppercase font-bold text-[#DEA43E] text-xs">
+                      <svg className="w-3 h-3 fill-[#DEA43E]" viewBox="0 0 20 20">
+                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                      </svg>
+                      <span>SUPER ADMIN</span>
                     </div>
                     <ul className="space-y-1.5 text-[#555] text-[11.5px]">
-                      <li className="flex items-center gap-1.5">✓ Vollzugriff auf SMTP-Passwörter & Namecheap Mailbox</li>
-                      <li className="flex items-center gap-1.5">✓ Hinzufügen, Deaktivieren & Löschen von Administratoren</li>
-                      <li className="flex items-center gap-1.5">✓ Vollzugriff auf Finanzkennzahlen, KPIs & Bestellhistorie</li>
-                      <li className="flex items-center gap-1.5">✓ Produkte anlegen, bearbeiten & löschen</li>
+                      <li className="flex items-center gap-1.5">
+                        <svg className="w-3 h-3 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                        </svg>
+                        <span>Vollzugriff auf SMTP-Passwörter & Namecheap Mailbox</span>
+                      </li>
+                      <li className="flex items-center gap-1.5">
+                        <svg className="w-3 h-3 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                        </svg>
+                        <span>Hinzufügen, Deaktivieren & Löschen von Administratoren</span>
+                      </li>
+                      <li className="flex items-center gap-1.5">
+                        <svg className="w-3 h-3 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                        </svg>
+                        <span>Vollzugriff auf Finanzkennzahlen, KPIs & Bestellhistorie</span>
+                      </li>
+                      <li className="flex items-center gap-1.5">
+                        <svg className="w-3 h-3 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                        </svg>
+                        <span>Produkte anlegen, bearbeiten & löschen</span>
+                      </li>
                     </ul>
                   </div>
 
@@ -3783,11 +3869,36 @@ export default function AdminPortal({
                       <span>ADMIN (STAFF / STORE MANAGER)</span>
                     </div>
                     <ul className="space-y-1.5 text-[#555] text-[11.5px]">
-                      <li className="flex items-center gap-1.5">✓ Produktkatalog & Lagerbestände pflegen</li>
-                      <li className="flex items-center gap-1.5">✓ Bestellstatus aktualisieren (Verpackt, Versendet)</li>
-                      <li className="flex items-center gap-1.5">✓ Atelier Knowledge Base & FAQ CMS verwalten</li>
-                      <li className="flex items-center gap-1.5 text-rose-600">✕ Kein Zugriff auf SMTP-Passwörter oder System-Config</li>
-                      <li className="flex items-center gap-1.5 text-rose-600">✕ Keine Berechtigung zum Erstellen/Löschen anderer Admins</li>
+                      <li className="flex items-center gap-1.5">
+                        <svg className="w-3 h-3 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                        </svg>
+                        <span>Produktkatalog & Lagerbestände pflegen</span>
+                      </li>
+                      <li className="flex items-center gap-1.5">
+                        <svg className="w-3 h-3 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                        </svg>
+                        <span>Bestellstatus aktualisieren (Verpackt, Versendet)</span>
+                      </li>
+                      <li className="flex items-center gap-1.5">
+                        <svg className="w-3 h-3 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                        </svg>
+                        <span>Atelier Knowledge Base & FAQ CMS verwalten</span>
+                      </li>
+                      <li className="flex items-center gap-1.5 text-rose-600">
+                        <svg className="w-3 h-3 text-rose-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                        <span>Kein Zugriff auf SMTP-Passwörter oder System-Config</span>
+                      </li>
+                      <li className="flex items-center gap-1.5 text-rose-600">
+                        <svg className="w-3 h-3 text-rose-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                        <span>Keine Berechtigung zum Erstellen/Löschen anderer Admins</span>
+                      </li>
                     </ul>
                   </div>
                 </div>
@@ -3825,8 +3936,11 @@ export default function AdminPortal({
                   <div className="bg-gradient-to-r from-[#0D0D0D] via-[#1A1A1A] to-[#0D0D0D] text-white p-6 rounded-[2px] border border-[#DEA43E]/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-[9px] font-display font-bold uppercase tracking-widest text-[#DEA43E] bg-[#DEA43E]/10 px-2 py-0.5 rounded-[1px] border border-[#DEA43E]/30">
-                          ★ SUPER ADMIN STORAGE METRICS
+                        <span className="text-[9px] font-display font-bold uppercase tracking-widest text-[#DEA43E] bg-[#DEA43E]/10 px-2 py-0.5 rounded-[1px] border border-[#DEA43E]/30 inline-flex items-center gap-1">
+                          <svg className="w-2.5 h-2.5 fill-[#DEA43E]" viewBox="0 0 20 20">
+                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                          </svg>
+                          <span>SUPER ADMIN STORAGE METRICS</span>
                         </span>
                         <span className="text-[9px] font-display font-semibold uppercase tracking-wider text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded-[1px] border border-emerald-600/50 flex items-center gap-1">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -4048,8 +4162,11 @@ export default function AdminPortal({
                       </div>
                       <div className="p-3 bg-[#F9F8F6] border border-[#E8E6E1] rounded-[1px] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1">
                         <span className="text-[#666666]">{lang === 'de' ? 'Aktuelle Super-Admin Session:' : 'Current Super Admin Session:'}</span>
-                        <span className="font-bold text-[#DEA43E] bg-[#DEA43E]/10 px-2 py-0.5 rounded-[1px] border border-[#DEA43E]/30">
-                          {currentUser?.email || 'a@gmail.com'} (★ SUPER ADMIN)
+                        <span className="font-bold text-[#DEA43E] bg-[#DEA43E]/10 px-2 py-0.5 rounded-[1px] border border-[#DEA43E]/30 inline-flex items-center gap-1">
+                          <svg className="w-2.5 h-2.5 fill-[#DEA43E]" viewBox="0 0 20 20">
+                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                          </svg>
+                          <span>{currentUser?.email || 'danielkojo005@gmail.com'} (SUPER ADMIN)</span>
                         </span>
                       </div>
                     </div>
@@ -4096,9 +4213,12 @@ export default function AdminPortal({
               <button
                 type="button"
                 onClick={() => setIsEditModalOpen(false)}
-                className="text-[#7A7A7A] hover:text-black text-xl"
+                className="text-[#7A7A7A] hover:text-black p-1 cursor-pointer"
+                aria-label="Schließen"
               >
-                ✕
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
               </button>
             </div>
 
@@ -4242,7 +4362,7 @@ export default function AdminPortal({
               <div className="bg-[#FAF9F7] p-3.5 border border-[#E8E6E1] rounded-[2px] space-y-2.5">
                 <div className="flex items-center justify-between">
                   <label className="block text-xs font-display uppercase tracking-wider text-[#0D0D0D] font-bold">
-                    {lang === 'de' ? '📏 Verfügbare Längen / Inches (Zoll)' : '📏 Available Lengths / Inches'} *
+                    {lang === 'de' ? 'Verfügbare Längen / Inches (Zoll)' : 'Available Lengths / Inches'} *
                   </label>
                   <span className="text-[10px] text-[#7A7A7A] font-mono">
                     {formData.lengths ? formData.lengths.split(',').filter((s) => s.trim()).length : 0} {lang === 'de' ? 'Längen gewählt' : 'lengths selected'}
@@ -4344,7 +4464,7 @@ export default function AdminPortal({
               <div className="p-4 bg-[#F9F8F6] border border-[#E8E6E1] rounded-[2px] space-y-3">
                 <div className="flex items-center justify-between">
                   <label className="block text-xs font-display uppercase tracking-wider text-[#0D0D0D] font-bold">
-                    {lang === 'de' ? '📸 Produktfoto (Datei-Upload oder URL)' : '📸 Product Photo (File Upload or URL)'} *
+                    {lang === 'de' ? 'Produktfoto (Datei-Upload oder URL)' : 'Product Photo (File Upload or URL)'} *
                   </label>
                   {uploadingImage && (
                     <span className="text-[10px] text-[#DEA43E] font-mono animate-pulse">
@@ -4484,10 +4604,12 @@ export default function AdminPortal({
               <button
                 type="button"
                 onClick={() => setIsFaqModalOpen(false)}
-                className="text-white/60 hover:text-white text-lg p-1"
+                className="text-white/60 hover:text-white p-1 cursor-pointer"
                 aria-label="Schließen"
               >
-                ✕
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
               </button>
             </div>
 
@@ -4627,9 +4749,12 @@ export default function AdminPortal({
               <button
                 type="button"
                 onClick={() => setIsAddAdminModalOpen(false)}
-                className="text-[#7A7A7A] hover:text-black text-lg cursor-pointer"
+                className="text-[#7A7A7A] hover:text-black p-1 cursor-pointer"
+                aria-label="Schließen"
               >
-                ✕
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
               </button>
             </div>
 
@@ -4672,7 +4797,7 @@ export default function AdminPortal({
                   className="w-full bg-[#F9F8F6] border border-[#E8E6E1] rounded-[2px] px-3 py-2 text-xs focus:outline-none focus:border-[#DEA43E]"
                 >
                   <option value="admin">{lang === 'de' ? 'Admin (Staff / Lager & Bestellungen)' : 'Admin (Staff / Inventory & Orders)'}</option>
-                  <option value="super_admin">{lang === 'de' ? '★ Super Admin (Vollzugriff inkl. SMTP & Team)' : '★ Super Admin (Full Access incl. SMTP & Team)'}</option>
+                  <option value="super_admin">{lang === 'de' ? 'Super Admin (Vollzugriff inkl. SMTP & Team)' : 'Super Admin (Full Access incl. SMTP & Team)'}</option>
                 </select>
               </div>
 

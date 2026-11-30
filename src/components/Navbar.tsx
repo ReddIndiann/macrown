@@ -110,7 +110,12 @@ export default function Navbar({
           <div className="animate-ticker flex items-center">
             {[1, 2, 3].map((i) => (
               <div key={i} className="flex items-center space-x-6 px-4 whitespace-nowrap">
-                <span>✦ {t.topBanner}</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <svg className="w-2.5 h-2.5 fill-[#DEA43E]" viewBox="0 0 24 24">
+                    <path d="M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9L12 2Z" />
+                  </svg>
+                  <span>{t.topBanner}</span>
+                </span>
                 <span className="text-[#DEA43E]/40">•</span>
                 <span>100% REMY ECHTHAAR</span>
                 <span className="text-[#DEA43E]/40">•</span>
@@ -393,7 +398,9 @@ export default function Navbar({
                       className="px-3.5 py-2.5 bg-[#F9F8F6] hover:bg-[#F4F3EF] border border-[#E8E6E1] rounded-[2px] text-xs font-display tracking-wider uppercase text-[#0D0D0D] flex items-center justify-between"
                     >
                       <span>{sub.label}</span>
-                      <span className="text-[#DEA43E]">→</span>
+                      <svg className="w-3.5 h-3.5 text-[#DEA43E]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                      </svg>
                     </a>
                   ))}
                 </div>

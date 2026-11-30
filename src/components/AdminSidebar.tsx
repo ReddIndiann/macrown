@@ -245,8 +245,11 @@ export default function AdminSidebar({
                 {lang === 'de' ? 'Rolle:' : 'Role:'}
               </span>
               {adminRole === 'super_admin' ? (
-                <span className="text-[9px] font-display font-bold uppercase tracking-wider text-[#DEA43E] bg-[#DEA43E]/15 px-1.5 py-0.5 rounded-[1px] border border-[#DEA43E]/40 flex items-center gap-1">
-                  ★ Super Admin
+                <span className="text-[9px] font-display font-bold uppercase tracking-wider text-[#DEA43E] bg-[#DEA43E]/15 px-1.5 py-0.5 rounded-[1px] border border-[#DEA43E]/40 inline-flex items-center gap-1">
+                  <svg className="w-2.5 h-2.5 fill-[#DEA43E]" viewBox="0 0 20 20">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                  </svg>
+                  <span>Super Admin</span>
                 </span>
               ) : (
                 <span className="text-[9px] font-display font-semibold uppercase tracking-wider text-slate-300 bg-white/10 px-1.5 py-0.5 rounded-[1px] border border-white/20">
@@ -344,7 +347,10 @@ export default function AdminSidebar({
           onClick={onExitAdmin}
           className="w-full py-2 px-3 bg-white/5 hover:bg-white/10 border border-white/15 text-white/80 hover:text-white text-[11px] font-display uppercase tracking-wider rounded-[2px] transition-colors flex items-center justify-center gap-2"
         >
-          <span>← {lang === 'de' ? 'Zum Online-Shop' : 'To Online Store'}</span>
+          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+          </svg>
+          <span>{lang === 'de' ? 'Zum Online-Shop' : 'To Online Store'}</span>
         </button>
 
         {/* Sign Out */}
@@ -385,10 +391,12 @@ export default function AdminSidebar({
           <button
             type="button"
             onClick={onCloseMobile}
-            className="absolute top-4 right-4 text-white/60 hover:text-white text-lg p-1"
+            className="absolute top-4 right-4 text-white/60 hover:text-white p-1"
             title="Schließen"
           >
-            ✕
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
           </button>
         </div>
       </aside>

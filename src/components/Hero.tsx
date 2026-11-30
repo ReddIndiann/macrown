@@ -288,7 +288,9 @@ export default function Hero({ lang, t, onNavigateShop }: HeroProps) {
                 style={{ transitionDelay: `${index * 100}ms` }}
               >
                 <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-[2px] border border-[#DEA43E]/40 bg-[#FDF9F0] flex items-center justify-center shrink-0 mt-0.5">
-                  <span className="text-[#DEA43E] text-[10px] sm:text-xs font-serif font-bold">✦</span>
+                  <svg className="w-3 h-3 text-[#DEA43E]" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9L12 2Z" />
+                  </svg>
                 </div>
                 <div>
                   <h4 className="text-[9.5px] sm:text-[11px] font-display uppercase tracking-[0.16em] sm:tracking-[0.18em] font-semibold text-[#0D0D0D]">

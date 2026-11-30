@@ -189,9 +189,12 @@ export default function ShopPage({
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-2.5 text-[#888888] hover:text-black text-xs"
+                className="absolute right-2.5 top-2.5 text-[#888888] hover:text-black"
+                aria-label="Clear search"
               >
-                ✕
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
               </button>
             )}
           </div>
@@ -274,9 +277,12 @@ export default function ShopPage({
             <button
               type="button"
               onClick={resetFilters}
-              className="text-rose-600 hover:underline font-display text-[11px] uppercase tracking-wider font-semibold cursor-pointer"
+              className="text-rose-600 hover:underline font-display text-[11px] uppercase tracking-wider font-semibold cursor-pointer inline-flex items-center gap-1.5"
             >
-              {lang === 'de' ? '✕ Filter zurücksetzen' : '✕ Reset all filters'}
+              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+              <span>{lang === 'de' ? 'Filter zurücksetzen' : 'Reset all filters'}</span>
             </button>
           </div>
         )}
@@ -304,7 +310,11 @@ export default function ShopPage({
         ) : (
           /* Empty Search State */
           <div className="py-24 text-center max-w-md mx-auto">
-            <span className="text-4xl block mb-3">🔍</span>
+            <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-[#FAF8F5] border border-[#DEA43E]/30 flex items-center justify-center text-[#DEA43E]">
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+              </svg>
+            </div>
             <h3 className="font-serif text-2xl text-[#0D0D0D] mb-2">
               {lang === 'de' ? 'Keine passenden Produkte gefunden' : 'No matching products found'}
             </h3>
@@ -327,8 +337,12 @@ export default function ShopPage({
       {/* ATELIER TRUST PILLARS */}
       <div className="border-t border-[#E8E6E1] bg-white py-12 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-          <div className="p-4">
-            <span className="text-2xl mb-2 block">✨</span>
+          <div className="p-4 flex flex-col items-center">
+            <div className="w-10 h-10 mb-2.5 rounded-full bg-[#FAF8F5] border border-[#DEA43E]/30 flex items-center justify-center text-[#DEA43E]">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+              </svg>
+            </div>
             <h4 className="font-serif text-sm font-semibold text-[#0D0D0D] mb-1">
               100% Rohhaar
             </h4>
@@ -336,8 +350,13 @@ export default function ShopPage({
               {lang === 'de' ? 'Unverarbeitetes Einzelspenderhaar' : 'Untreated single-donor hair'}
             </p>
           </div>
-          <div className="p-4">
-            <span className="text-2xl mb-2 block">💎</span>
+
+          <div className="p-4 flex flex-col items-center">
+            <div className="w-10 h-10 mb-2.5 rounded-full bg-[#FAF8F5] border border-[#DEA43E]/30 flex items-center justify-center text-[#DEA43E]">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 2L2 9l10 13 10-13-10-7zM2 9h20M12 22L7 9m5 13l5-13" />
+              </svg>
+            </div>
             <h4 className="font-serif text-sm font-semibold text-[#0D0D0D] mb-1">
               Swiss Melt HD Lace
             </h4>
@@ -345,8 +364,13 @@ export default function ShopPage({
               {lang === 'de' ? 'Unsichtbare Haarlinie für alle Hauttöne' : 'Seamless hairline for all skin tones'}
             </p>
           </div>
-          <div className="p-4">
-            <span className="text-2xl mb-2 block">🚚</span>
+
+          <div className="p-4 flex flex-col items-center">
+            <div className="w-10 h-10 mb-2.5 rounded-full bg-[#FAF8F5] border border-[#DEA43E]/30 flex items-center justify-center text-[#DEA43E]">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 17a2 2 0 100-4 2 2 0 000 4zm10 0a2 2 0 100-4 2 2 0 000 4zM3 4h11v11H3V4zm11 4h4l3 3v4h-7V8z" />
+              </svg>
+            </div>
             <h4 className="font-serif text-sm font-semibold text-[#0D0D0D] mb-1">
               Gratis Versand ab 150 €
             </h4>
@@ -354,8 +378,13 @@ export default function ShopPage({
               {lang === 'de' ? 'Sicherer DHL Express Versand' : 'Insured DHL Express delivery'}
             </p>
           </div>
-          <div className="p-4">
-            <span className="text-2xl mb-2 block">👑</span>
+
+          <div className="p-4 flex flex-col items-center">
+            <div className="w-10 h-10 mb-2.5 rounded-full bg-[#FAF8F5] border border-[#DEA43E]/30 flex items-center justify-center text-[#DEA43E]">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 18h18M4 14l3-7 5 5 5-5 3 7H4z" />
+              </svg>
+            </div>
             <h4 className="font-serif text-sm font-semibold text-[#0D0D0D] mb-1">
               VIP Atelier Beratung
             </h4>

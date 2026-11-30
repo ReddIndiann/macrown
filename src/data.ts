@@ -247,7 +247,7 @@ export const INITIAL_ORDERS: Order[] = [
         quantity: 2,
         selectedLength: '22"',
         hairType: 'Virgin Hair',
-        image: '/images/MRDC2353.jpg',
+        image: '/images/MRDC2133.jpg',
       },
     ],
     paymentMethod: 'paypal',
@@ -513,7 +513,7 @@ export const CATEGORIES_DATA = [
 export const REAL_REVIEWS = [
   {
     quote:
-      'Würde wohl eher gegen Ende des Jahres schauen, da ich mit dem Volumen noch recht zufrieden bin 🥰 Haare sind echt toll!',
+      'Würde wohl eher gegen Ende des Jahres schauen, da ich mit dem Volumen noch recht zufrieden bin. Die Haare sind echt wundervoll!',
     author: 'Amina K.',
     city: 'Köln',
     product: 'GODFIDENCE Perücke Body Wave',
@@ -542,7 +542,7 @@ export const REAL_REVIEWS = [
 
 export const LANG = {
   de: {
-    topBanner: '✦ KOSTENLOSER VERSAND AB 150 € • 100% REMY ECHTHAAR • HANDGEFERTIGT IN VIETNAM ✦',
+    topBanner: 'KOSTENLOSER VERSAND AB 150 € • 100% REMY ECHTHAAR • HANDGEFERTIGT IN VIETNAM',
     nav: {
       home: 'Home',
       shop: 'Shop',
@@ -669,7 +669,7 @@ export const LANG = {
       empty: 'Deine Einkaufstasche ist noch leer.',
       startShopping: 'Kollektion erkunden',
       freeShippingThreshold: 15000,
-      freeShippingUnlocked: 'Gratis-Versand freigeschaltet! 🎉',
+      freeShippingUnlocked: 'Gratis-Versand freigeschaltet!',
       freeShippingRemaining: (rem: number) => `Noch ${(rem / 100).toFixed(2).replace('.', ',')} € bis zum kostenlosen Versand!`,
       subtotal: 'Zwischensumme',
       shippingNotice: 'Steuern und Versandkosten werden an der Kasse berechnet.',
@@ -702,7 +702,7 @@ export const LANG = {
     },
   },
   en: {
-    topBanner: '✦ FREE SHIPPING OVER 150 € • 100% REMY HUMAN HAIR • HANDCRAFTED IN VIETNAM ✦',
+    topBanner: 'FREE SHIPPING OVER 150 € • 100% REMY HUMAN HAIR • HANDCRAFTED IN VIETNAM',
     nav: {
       home: 'Home',
       shop: 'Shop',
@@ -829,7 +829,7 @@ export const LANG = {
       empty: 'Your shopping bag is currently empty.',
       startShopping: 'Explore the Collection',
       freeShippingThreshold: 15000,
-      freeShippingUnlocked: 'Free shipping unlocked! 🎉',
+      freeShippingUnlocked: 'Complimentary shipping unlocked!',
       freeShippingRemaining: (rem: number) => `Add ${(rem / 100).toFixed(2)} € more for complimentary shipping!`,
       subtotal: 'Subtotal',
       shippingNotice: 'Taxes and shipping calculated at checkout.',

@@ -12,7 +12,7 @@ const receiptTranslations = {
   de: {
     invoice: 'Offizielle Rechnung',
     packingSlip: 'Atelier Lieferschein',
-    invoiceTag: '✓ BEZAHLT VIA PAYPAL',
+    invoiceTag: 'BEZAHLT VIA PAYPAL',
     packingSlipTag: 'WARENBEGLEITSCHEIN',
     recipientTitle: 'Rechnungs- & Lieferadresse',
     orderNumber: 'Bestellnummer',
@@ -47,16 +47,16 @@ const receiptTranslations = {
     printBtnSlip: 'Lieferschein Drucken',
     closeBtn: 'Schließen',
     packingChecklist: 'Lieferumfang & Beilagen',
-    itemCertificate: '✓ 100% Remy Rohhaar Echtheitszertifikat',
-    itemDustBag: '✓ Macrown Seiden-Aufbewahrungsbeutel',
-    itemCareGuide: '✓ Atelier Pflegeanleitung & Styling-Guide',
+    itemCertificate: '100% Remy Rohhaar Echtheitszertifikat',
+    itemDustBag: 'Macrown Seiden-Aufbewahrungsbeutel',
+    itemCareGuide: 'Atelier Pflegeanleitung & Styling-Guide',
     inspectionLabel: 'Atelier Prüfung',
-    inspectionStatus: '✓ Geprüft & Versiegelt',
+    inspectionStatus: 'Geprüft & Versiegelt',
   },
   en: {
     invoice: 'Official Invoice',
     packingSlip: 'Atelier Packing Slip',
-    invoiceTag: '✓ PAID VIA PAYPAL',
+    invoiceTag: 'PAID VIA PAYPAL',
     packingSlipTag: 'PACKING SLIP & DISPATCH',
     recipientTitle: 'Billing & Shipping Address',
     orderNumber: 'Order ID',
@@ -91,11 +91,11 @@ const receiptTranslations = {
     printBtnSlip: 'Print Packing Slip',
     closeBtn: 'Close',
     packingChecklist: 'Enclosed Items & Accessories',
-    itemCertificate: '✓ 100% Raw Virgin Hair Certificate of Authenticity',
-    itemDustBag: '✓ Macrown Silk Atelier Travel Case',
-    itemCareGuide: '✓ Luxury Hair Care & Styling Guide',
+    itemCertificate: '100% Raw Virgin Hair Certificate of Authenticity',
+    itemDustBag: 'Macrown Silk Atelier Travel Case',
+    itemCareGuide: 'Luxury Hair Care & Styling Guide',
     inspectionLabel: 'Inspection',
-    inspectionStatus: '✓ Inspected & Sealed',
+    inspectionStatus: 'Inspected & Sealed',
   },
 };
 
@@ -214,24 +214,30 @@ export default function PrintableReceipt({
               <button
                 type="button"
                 onClick={() => setDocType('invoice')}
-                className={`px-3 py-1.5 text-xs font-display uppercase tracking-wider rounded-[1px] transition-all cursor-pointer font-bold ${
+                className={`px-3 py-1.5 text-xs font-display uppercase tracking-wider rounded-[1px] transition-all cursor-pointer font-bold inline-flex items-center gap-1.5 ${
                   !isPackingSlip
                     ? 'bg-[#DEA43E] text-[#0D0D0D] shadow-sm'
                     : 'text-white/70 hover:text-white'
                 }`}
               >
-                📄 {receiptLang === 'de' ? 'Rechnung' : 'Invoice'}
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                </svg>
+                <span>{receiptLang === 'de' ? 'Rechnung' : 'Invoice'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setDocType('packing_slip')}
-                className={`px-3 py-1.5 text-xs font-display uppercase tracking-wider rounded-[1px] transition-all cursor-pointer font-bold ${
+                className={`px-3 py-1.5 text-xs font-display uppercase tracking-wider rounded-[1px] transition-all cursor-pointer font-bold inline-flex items-center gap-1.5 ${
                   isPackingSlip
                     ? 'bg-[#DEA43E] text-[#0D0D0D] shadow-sm'
                     : 'text-white/70 hover:text-white'
                 }`}
               >
-                📦 {receiptLang === 'de' ? 'Lieferschein' : 'Packing Slip'}
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />
+                </svg>
+                <span>{receiptLang === 'de' ? 'Lieferschein' : 'Packing Slip'}</span>
               </button>
             </div>
 
@@ -282,9 +288,12 @@ export default function PrintableReceipt({
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-2 bg-white/10 hover:bg-white/20 text-white/80 hover:text-white text-xs font-display uppercase tracking-wider rounded-[2px] transition-colors cursor-pointer"
+              className="px-3 py-2 bg-white/10 hover:bg-white/20 text-white/80 hover:text-white text-xs font-display uppercase tracking-wider rounded-[2px] transition-colors cursor-pointer inline-flex items-center gap-1"
             >
-              ✕ {t.closeBtn}
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+              <span>{t.closeBtn}</span>
             </button>
           </div>
         </div>
@@ -426,7 +435,12 @@ export default function PrintableReceipt({
                       </>
                     ) : (
                       <td className="py-3 px-2 text-right text-[10px] text-emerald-700 font-semibold">
-                        {t.inspectionStatus}
+                        <span className="inline-flex items-center gap-1 justify-end">
+                          <svg className="w-3 h-3 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                          </svg>
+                          <span>{t.inspectionStatus}</span>
+                        </span>
                       </td>
                     )}
                   </tr>
@@ -477,10 +491,25 @@ export default function PrintableReceipt({
                 <div className="text-[10px] font-display uppercase tracking-wider font-bold text-[#0D0D0D]">
                   {t.packingChecklist}
                 </div>
-                <div className="text-[10.5px] space-y-1">
-                  <p>{t.itemCertificate}</p>
-                  <p>{t.itemDustBag}</p>
-                  <p>{t.itemCareGuide}</p>
+                <div className="text-[10.5px] space-y-1.5">
+                  <p className="flex items-center gap-1.5">
+                    <svg className="w-3 h-3 text-[#DEA43E] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span>{t.itemCertificate}</span>
+                  </p>
+                  <p className="flex items-center gap-1.5">
+                    <svg className="w-3 h-3 text-[#DEA43E] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span>{t.itemDustBag}</span>
+                  </p>
+                  <p className="flex items-center gap-1.5">
+                    <svg className="w-3 h-3 text-[#DEA43E] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span>{t.itemCareGuide}</span>
+                  </p>
                 </div>
               </div>
             )}

@@ -35,8 +35,12 @@ export function Testimonials({ t }: { t: typeof LANG.de }) {
             >
               <div>
                 {/* 5 Warm Gold Stars */}
-                <div className="flex items-center gap-1 text-[#DEA43E] text-xs sm:text-sm mb-3 sm:mb-4">
-                  {'★'.repeat(rev.stars)}
+                <div className="flex items-center gap-1 text-[#DEA43E] mb-3 sm:mb-4">
+                  {Array.from({ length: rev.stars }).map((_, i) => (
+                    <svg key={i} className="w-3.5 h-3.5 fill-[#DEA43E]" viewBox="0 0 20 20">
+                      <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                    </svg>
+                  ))}
                 </div>
                 {/* Quote */}
                 <blockquote className="font-serif text-sm sm:text-base text-[#0D0D0D] leading-relaxed italic mb-4 sm:mb-6">
@@ -368,9 +372,12 @@ export function Footer({
               <button
                 type="button"
                 onClick={onOpenAdmin}
-                className="text-[10px] font-display uppercase tracking-wider text-[#DEA43E]/70 hover:text-[#DEA43E] transition-colors underline decoration-[#DEA43E]/30"
+                className="text-[10px] font-display uppercase tracking-wider text-[#DEA43E]/70 hover:text-[#DEA43E] transition-colors underline decoration-[#DEA43E]/30 inline-flex items-center gap-1.5"
               >
-                🔐 Admin & Inventar
+                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+                <span>Admin & Inventar</span>
               </button>
             )}
           </div>

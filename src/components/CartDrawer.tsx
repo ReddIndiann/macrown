@@ -374,8 +374,8 @@ export default function CartDrawer({
 
     const msg = encodeURIComponent(
       lang === 'de'
-        ? `Hallo Macrown Atelier ✨ Ich möchte gerne folgende Bestellung aufgeben:\n\n${itemList}\n\nGesamtsumme: ${totalFormatted}\n(Kostenloser versicherter DHL Express Versand)\n\nBitte teilt mir die Zahlungsmöglichkeiten und Lieferzeit mit!`
-        : `Hello Macrown Atelier ✨ I would like to place the following order:\n\n${itemList}\n\nTotal: ${totalFormatted}\n(Free Insured DHL Express Shipping)\n\nPlease advise on payment and delivery timeline!`
+        ? `Hallo Macrown Atelier, ich möchte gerne folgende Bestellung aufgeben:\n\n${itemList}\n\nGesamtsumme: ${totalFormatted}\n(Kostenloser versicherter DHL Express Versand)\n\nBitte teilt mir die Zahlungsmöglichkeiten und Lieferzeit mit!`
+        : `Hello Macrown Atelier, I would like to place the following order:\n\n${itemList}\n\nTotal: ${totalFormatted}\n(Free Insured DHL Express Shipping)\n\nPlease advise on payment and delivery timeline!`
     );
 
     window.open(`https://wa.me/491728123222?text=${msg}`, '_blank');
@@ -409,9 +409,12 @@ export default function CartDrawer({
                   <button
                     type="button"
                     onClick={() => setIsCheckoutStep(false)}
-                    className="mr-1 text-[#7A7A7A] hover:text-[#0D0D0D] text-xs font-display uppercase tracking-wider flex items-center gap-1 cursor-pointer"
+                    className="mr-1 text-[#7A7A7A] hover:text-[#0D0D0D] p-1 flex items-center justify-center cursor-pointer"
+                    aria-label="Back to cart"
                   >
-                    ←
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+                    </svg>
                   </button>
                 )}
                 <span className="font-serif text-2xl text-[#0D0D0D] font-normal">
@@ -465,8 +468,10 @@ export default function CartDrawer({
             {/* 1. ORDER CONFIRMATION SCREEN */}
             {orderConfirmed ? (
               <div className="text-center py-8 space-y-4">
-                <div className="w-16 h-16 mx-auto rounded-full bg-emerald-50 border border-emerald-300 flex items-center justify-center text-emerald-600 text-2xl">
-                  ✓
+                <div className="w-16 h-16 mx-auto rounded-full bg-emerald-50 border border-emerald-300 flex items-center justify-center text-emerald-600">
+                  <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                  </svg>
                 </div>
                 <h3 className="font-serif text-2xl text-[#0D0D0D]">
                   {lang === 'de' ? 'Vielen Dank für dein Vertrauen!' : 'Thank you for your order!'}
@@ -629,8 +634,11 @@ export default function CartDrawer({
                       <span className="font-serif italic font-extrabold text-[#0079C1] -ml-2">P</span>
                       <span className="font-sans font-medium text-xs text-[#0D0D0D]">PayPal & Kartenzahlung</span>
                     </span>
-                    <span className="px-2 py-0.5 bg-emerald-50 text-emerald-800 text-[10px] font-semibold rounded-[1px] border border-emerald-200">
-                      ✓ Käuferschutz
+                    <span className="px-2 py-0.5 bg-emerald-50 text-emerald-800 text-[10px] font-semibold rounded-[1px] border border-emerald-200 inline-flex items-center gap-1">
+                      <svg className="w-2.5 h-2.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                      </svg>
+                      <span>Käuferschutz</span>
                     </span>
                   </div>
 
@@ -694,9 +702,12 @@ export default function CartDrawer({
                         <button
                           type="button"
                           onClick={() => createAndFinalizeOrder()}
-                          className="text-[#8B6B23] hover:underline cursor-pointer font-mono font-medium"
+                          className="text-[#8B6B23] hover:underline cursor-pointer font-mono font-medium inline-flex items-center gap-1"
                         >
-                          ⚡ {lang === 'de' ? 'Test-Bestellung ohne Echtgeld simulieren' : 'Simulate order without real charge'}
+                          <svg className="w-3 h-3 text-[#DEA43E]" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clipRule="evenodd" />
+                          </svg>
+                          <span>{lang === 'de' ? 'Test-Bestellung ohne Echtgeld simulieren' : 'Simulate order without real charge'}</span>
                         </button>
                       </div>
                     )}
@@ -748,10 +759,12 @@ export default function CartDrawer({
                           <button
                             type="button"
                             onClick={() => onRemoveItem(item.product.id, item.selectedLength)}
-                            className="text-[#999999] hover:text-[#0D0D0D] text-xs p-1 cursor-pointer"
+                            className="text-[#999999] hover:text-[#0D0D0D] p-1 cursor-pointer"
                             aria-label="Remove item"
                           >
-                            ✕
+                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                            </svg>
                           </button>
                         </div>
                         <span className="text-[11px] text-[#7A7A7A] block font-mono mt-0.5">
@@ -823,7 +836,7 @@ export default function CartDrawer({
                 onClick={handleWhatsAppOrder}
                 className="w-full py-3 bg-[#FDF9F0] text-[#0D0D0D] border border-[#DEA43E]/50 text-[10px] font-display uppercase tracking-[0.2em] font-semibold rounded-[2px] hover:bg-[#DEA43E] transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span className="text-emerald-600 font-bold">●</span>
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                 <span>{lang === 'de' ? 'VIP WhatsApp Express-Bestellung' : 'VIP WhatsApp Express Order'}</span>
               </button>
             </div>

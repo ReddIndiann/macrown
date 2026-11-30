@@ -86,7 +86,9 @@ export default function CookieBanner({ lang }: CookieBannerProps) {
       <div className="bg-[#0D0D0D] text-white border border-[#DEA43E]/40 rounded-[2px] p-5 sm:p-6 shadow-[0_20px_50px_rgba(0,0,0,0.8)] backdrop-blur-md">
         {/* Header */}
         <div className="flex items-center gap-2 mb-2">
-          <span className="text-[#DEA43E] text-xs font-serif">✦</span>
+          <svg className="w-3 h-3 text-[#DEA43E]" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9L12 2Z" />
+          </svg>
           <span className="text-[10px] font-display uppercase tracking-[0.25em] text-[#DEA43E] font-bold">
             {lang === 'de' ? 'Privatsphäre & Atelier Cookies' : 'Privacy & Atelier Cookies'}
           </span>

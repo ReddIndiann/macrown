@@ -13,6 +13,7 @@ import AdminPortal from './components/AdminPortal';
 import ShopPage from './components/ShopPage';
 import CookieBanner from './components/CookieBanner';
 import { useScrollReveal } from './hooks/useScrollReveal';
+import { listenToProductsFromFirestore, syncProductToFirestore } from './services/firestoreService';
 
 export default function App() {
   useScrollReveal();
@@ -177,9 +178,13 @@ export default function App() {
     } catch (e) {
       console.error('Failed to save products to localStorage', e);
     }
+    // Synchronize catalog updates across all devices via Cloud Firestore
+    newProducts.forEach((p) => {
+      syncProductToFirestore(p);
+    });
   };
 
-  // Sync products state when stock is updated via cart checkout or cross-tab
+  // Sync products state when stock is updated via cart checkout, cross-tab, or Cloud Firestore
   useEffect(() => {
     const handleProductsUpdated = () => {
       try {
@@ -195,9 +200,20 @@ export default function App() {
       }
     };
 
+    // Live Cloud Firestore listener for real-time catalog changes
+    const unsubscribeFirestoreProducts = listenToProductsFromFirestore((remoteProducts) => {
+      if (remoteProducts && remoteProducts.length > 0) {
+        setProducts(remoteProducts);
+        try {
+          localStorage.setItem('macrown_products', JSON.stringify(remoteProducts));
+        } catch {}
+      }
+    });
+
     window.addEventListener('macrown_products_updated', handleProductsUpdated);
     window.addEventListener('storage', handleProductsUpdated);
     return () => {
+      unsubscribeFirestoreProducts();
       window.removeEventListener('macrown_products_updated', handleProductsUpdated);
       window.removeEventListener('storage', handleProductsUpdated);
     };
