@@ -8,6 +8,97 @@ interface PrintableReceiptProps {
   lang: Lang;
 }
 
+const receiptTranslations = {
+  de: {
+    invoice: 'Offizielle Rechnung',
+    packingSlip: 'Atelier Lieferschein',
+    invoiceTag: '✓ BEZAHLT VIA PAYPAL',
+    packingSlipTag: 'WARENBEGLEITSCHEIN',
+    recipientTitle: 'Rechnungs- & Lieferadresse',
+    orderNumber: 'Bestellnummer',
+    orderDate: 'Bestelldatum',
+    paymentMethod: 'Zahlungsart',
+    paymentStatus: 'PayPal Express (Vollständig beglichen)',
+    shippingMethod: 'Versandart',
+    shippingCarrier: 'DHL Express (Priorität & Versichert)',
+    pos: 'Pos.',
+    itemSpec: 'Artikel & Ausführung',
+    qty: 'Menge',
+    unitPrice: 'Einzelpreis',
+    total: 'Gesamt',
+    length: 'Länge',
+    hairType: 'Haartyp',
+    lace: 'Lace',
+    subtotalNet: 'Zwischensumme (Netto)',
+    tax: 'Inkl. 19% MwSt.',
+    shipping: 'DHL Express Versand',
+    free: '0,00 € (Kostenlos)',
+    totalGross: 'Gesamtbetrag (Brutto)',
+    atelierNoteTitle: 'Macrown Atelier Qualitätsversprechen',
+    atelierNoteText:
+      'Jedes Haarteil wird aus feinstem 100% Rohhaar von Meisterhand veredelt und für den versicherten Versand in einer atmungsaktiven Macrown Seidenhülle verpackt.',
+    footerAtelier: 'Macrown Hair Atelier Düsseldorf',
+    footerLocation: 'Königsallee 12 • 40212 Düsseldorf • Deutschland',
+    footerContact: 'Kundenservice & VIP Concierge',
+    footerEmail: 'info@macrown.net',
+    footerWeb: 'macrown.net',
+    footerPhone: '+49 172 812 3222',
+    printBtnInvoice: 'Rechnung Drucken',
+    printBtnSlip: 'Lieferschein Drucken',
+    closeBtn: 'Schließen',
+    packingChecklist: 'Lieferumfang & Beilagen',
+    itemCertificate: '✓ 100% Remy Rohhaar Echtheitszertifikat',
+    itemDustBag: '✓ Macrown Seiden-Aufbewahrungsbeutel',
+    itemCareGuide: '✓ Atelier Pflegeanleitung & Styling-Guide',
+    inspectionLabel: 'Atelier Prüfung',
+    inspectionStatus: '✓ Geprüft & Versiegelt',
+  },
+  en: {
+    invoice: 'Official Invoice',
+    packingSlip: 'Atelier Packing Slip',
+    invoiceTag: '✓ PAID VIA PAYPAL',
+    packingSlipTag: 'PACKING SLIP & DISPATCH',
+    recipientTitle: 'Billing & Shipping Address',
+    orderNumber: 'Order ID',
+    orderDate: 'Order Date',
+    paymentMethod: 'Payment Method',
+    paymentStatus: 'PayPal Express (Fully Settled)',
+    shippingMethod: 'Shipping Carrier',
+    shippingCarrier: 'DHL Express (Priority & Insured)',
+    pos: 'Pos.',
+    itemSpec: 'Item & Specifications',
+    qty: 'Qty',
+    unitPrice: 'Unit Price',
+    total: 'Total',
+    length: 'Length',
+    hairType: 'Hair Type',
+    lace: 'Lace',
+    subtotalNet: 'Subtotal (Net)',
+    tax: 'Incl. 19% VAT',
+    shipping: 'DHL Express Shipping',
+    free: '0.00 € (Complimentary)',
+    totalGross: 'Total Amount (Gross)',
+    atelierNoteTitle: 'Macrown Atelier Quality Promise',
+    atelierNoteText:
+      'Every raw human hair piece is meticulously crafted by hand and prepared in a breathable Macrown silk satin case for fully insured express transit.',
+    footerAtelier: 'Macrown Hair Atelier Düsseldorf',
+    footerLocation: 'Königsallee 12 • 40212 Düsseldorf • Germany',
+    footerContact: 'Customer Concierge & Support',
+    footerEmail: 'info@macrown.net',
+    footerWeb: 'macrown.net',
+    footerPhone: '+49 172 812 3222',
+    printBtnInvoice: 'Print Invoice',
+    printBtnSlip: 'Print Packing Slip',
+    closeBtn: 'Close',
+    packingChecklist: 'Enclosed Items & Accessories',
+    itemCertificate: '✓ 100% Raw Virgin Hair Certificate of Authenticity',
+    itemDustBag: '✓ Macrown Silk Atelier Travel Case',
+    itemCareGuide: '✓ Luxury Hair Care & Styling Guide',
+    inspectionLabel: 'Inspection',
+    inspectionStatus: '✓ Inspected & Sealed',
+  },
+};
+
 export default function PrintableReceipt({
   order,
   isOpen,
@@ -17,7 +108,7 @@ export default function PrintableReceipt({
   const [docType, setDocType] = useState<'invoice' | 'packing_slip'>('invoice');
   const [receiptLang, setReceiptLang] = useState<Lang>(lang);
 
-  // Sync with parent lang when opened
+  // Synchronize receipt language whenever parent session lang changes or modal opens
   useEffect(() => {
     setReceiptLang(lang);
   }, [lang, isOpen]);
@@ -36,6 +127,9 @@ export default function PrintableReceipt({
 
   if (!isOpen || !order) return null;
 
+  const t = receiptTranslations[receiptLang] || receiptTranslations.de;
+  const isPackingSlip = docType === 'packing_slip';
+
   const handlePrint = () => {
     window.print();
   };
@@ -52,12 +146,13 @@ export default function PrintableReceipt({
   );
 
   const formatEuro = (cents: number) => {
-    return (cents / 100).toFixed(2).replace('.', ',') + ' €';
+    if (receiptLang === 'de') {
+      return (cents / 100).toFixed(2).replace('.', ',') + ' €';
+    }
+    return (cents / 100).toFixed(2) + ' €';
   };
 
   const nettoCents = order.totalCents - order.taxCents;
-
-  const isPackingSlip = docType === 'packing_slip';
 
   return (
     <div
@@ -69,11 +164,9 @@ export default function PrintableReceipt({
     >
       <style>{`
         @media print {
-          /* Hide everything in the body by default */
           body * {
             visibility: hidden !important;
           }
-          /* Make printable receipt and its children visible */
           #macrown-printable-receipt,
           #macrown-printable-receipt * {
             visibility: visible !important;
@@ -127,7 +220,7 @@ export default function PrintableReceipt({
                     : 'text-white/70 hover:text-white'
                 }`}
               >
-                📄 {receiptLang === 'de' ? 'Rechnung (Steuer)' : 'Tax Invoice'}
+                📄 {receiptLang === 'de' ? 'Rechnung' : 'Invoice'}
               </button>
               <button
                 type="button"
@@ -138,11 +231,11 @@ export default function PrintableReceipt({
                     : 'text-white/70 hover:text-white'
                 }`}
               >
-                📦 {receiptLang === 'de' ? 'Lieferschein (Paket)' : 'Packing Slip'}
+                📦 {receiptLang === 'de' ? 'Lieferschein' : 'Packing Slip'}
               </button>
             </div>
 
-            {/* Language Switcher on Receipt */}
+            {/* Language Switcher */}
             <div className="flex items-center bg-white/10 p-0.5 rounded-[2px] border border-white/15">
               <button
                 type="button"
@@ -183,11 +276,7 @@ export default function PrintableReceipt({
                   d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"
                 />
               </svg>
-              <span>
-                {isPackingSlip
-                  ? (receiptLang === 'de' ? 'Lieferschein Drucken' : 'Print Packing Slip')
-                  : (receiptLang === 'de' ? 'Rechnung Drucken' : 'Print Invoice')}
-              </span>
+              <span>{isPackingSlip ? t.printBtnSlip : t.printBtnInvoice}</span>
             </button>
 
             <button
@@ -195,7 +284,7 @@ export default function PrintableReceipt({
               onClick={onClose}
               className="px-3 py-2 bg-white/10 hover:bg-white/20 text-white/80 hover:text-white text-xs font-display uppercase tracking-wider rounded-[2px] transition-colors cursor-pointer"
             >
-              ✕ {receiptLang === 'de' ? 'Schließen' : 'Close'}
+              ✕ {t.closeBtn}
             </button>
           </div>
         </div>
@@ -215,20 +304,16 @@ export default function PrintableReceipt({
                 HAUTE COIFFURE & RAW VIRGIN HAIR ATELIER
               </p>
               <p className="text-[10px] text-[#666666] mt-1 font-mono">
-                Königsallee 12 • 40212 Düsseldorf • Deutschland
+                {t.footerLocation}
               </p>
             </div>
 
             <div className="text-left sm:text-right">
               <span className="inline-block px-2.5 py-1 bg-[#FDF9F0] border border-[#DEA43E] text-[#8B6B23] text-[10px] font-display font-bold uppercase tracking-widest rounded-[1px] mb-1.5">
-                {isPackingSlip
-                  ? (receiptLang === 'de' ? 'WARENBEGLEITSCHEIN & PRÜFPROTOKOLL' : 'PACKING SLIP & ATELIER DISPATCH')
-                  : (receiptLang === 'de' ? '✓ BEZAHLT VIA PAYPAL' : '✓ PAID VIA PAYPAL')}
+                {isPackingSlip ? t.packingSlipTag : t.invoiceTag}
               </span>
               <h2 className="text-sm font-display uppercase font-bold tracking-wider text-[#0D0D0D]">
-                {isPackingSlip
-                  ? (receiptLang === 'de' ? 'Atelier Lieferschein' : 'Atelier Packing Slip')
-                  : (receiptLang === 'de' ? 'Offizielle Rechnung' : 'Official Invoice')}
+                {isPackingSlip ? t.packingSlip : t.invoice}
               </h2>
               <p className="text-[11px] font-mono text-[#444444] mt-0.5">
                 {isPackingSlip ? `LS-${order.id}` : order.invoiceNumber}
@@ -241,9 +326,7 @@ export default function PrintableReceipt({
             {/* Customer Details */}
             <div>
               <p className="text-[10px] font-display uppercase tracking-wider text-[#888888] font-bold mb-1.5">
-                {isPackingSlip
-                  ? (receiptLang === 'de' ? 'Empfängerin & Lieferanschrift' : 'Recipient & Shipping Address')
-                  : (receiptLang === 'de' ? 'Rechnungs- & Lieferanschrift' : 'Billing & Shipping Address')}
+                {t.recipientTitle}
               </p>
               <p className="font-bold text-sm text-[#0D0D0D]">{order.customer.fullName}</p>
               <p className="text-[#333333]">{order.customer.street}</p>
@@ -261,35 +344,32 @@ export default function PrintableReceipt({
             <div className="bg-[#FAF9F7] p-4 rounded-[2px] border border-[#E8E6E1] space-y-2">
               <div className="flex justify-between items-center">
                 <span className="text-[10.5px] uppercase font-display text-[#777777]">
-                  {receiptLang === 'de' ? 'Bestellnummer' : 'Order ID'}:
+                  {t.orderNumber}:
                 </span>
                 <span className="font-mono font-bold text-[#0D0D0D]">{order.id}</span>
               </div>
 
               <div className="flex justify-between items-center">
                 <span className="text-[10.5px] uppercase font-display text-[#777777]">
-                  {receiptLang === 'de' ? 'Bestelldatum' : 'Order Date'}:
+                  {t.orderDate}:
                 </span>
                 <span className="text-[#0D0D0D]">{formattedDate}</span>
               </div>
 
               <div className="flex justify-between items-center">
                 <span className="text-[10.5px] uppercase font-display text-[#777777]">
-                  {receiptLang === 'de' ? 'Zahlungsart' : 'Payment Method'}:
+                  {t.paymentMethod}:
                 </span>
                 <span className="font-semibold text-[#0D0D0D] text-right">
-                  PayPal Express
-                  <span className="block text-[9.5px] font-mono text-[#0070BA] font-normal">
-                    {order.transactionId || 'PP-TX-98421094'}
-                  </span>
+                  {t.paymentStatus}
                 </span>
               </div>
 
               <div className="flex justify-between items-center">
                 <span className="text-[10.5px] uppercase font-display text-[#777777]">
-                  {receiptLang === 'de' ? 'Versandart' : 'Shipping Carrier'}:
+                  {t.shippingMethod}:
                 </span>
-                <span className="text-[#0D0D0D] font-medium">DHL Express (Priorität & Versichert)</span>
+                <span className="text-[#0D0D0D] font-medium">{t.shippingCarrier}</span>
               </div>
             </div>
           </div>
@@ -299,16 +379,16 @@ export default function PrintableReceipt({
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b-2 border-[#0D0D0D] text-[10px] font-display uppercase tracking-wider text-[#666666]">
-                  <th className="py-2.5 px-2 w-10">Pos.</th>
-                  <th className="py-2.5 px-2">{receiptLang === 'de' ? 'Artikel & Spezifikation' : 'Item & Specifications'}</th>
-                  <th className="py-2.5 px-2 text-center w-16">{receiptLang === 'de' ? 'Menge' : 'Qty'}</th>
+                  <th className="py-2.5 px-2 w-10">{t.pos}</th>
+                  <th className="py-2.5 px-2">{t.itemSpec}</th>
+                  <th className="py-2.5 px-2 text-center w-16">{t.qty}</th>
                   {!isPackingSlip ? (
                     <>
-                      <th className="py-2.5 px-2 text-right w-24">{receiptLang === 'de' ? 'Einzelpreis' : 'Unit Price'}</th>
-                      <th className="py-2.5 px-2 text-right w-24">{receiptLang === 'de' ? 'Gesamt' : 'Total'}</th>
+                      <th className="py-2.5 px-2 text-right w-24">{t.unitPrice}</th>
+                      <th className="py-2.5 px-2 text-right w-24">{t.total}</th>
                     </>
                   ) : (
-                    <th className="py-2.5 px-2 text-right w-36">{receiptLang === 'de' ? 'Atelier Prüfung' : 'Inspection'}</th>
+                    <th className="py-2.5 px-2 text-right w-36">{t.inspectionLabel}</th>
                   )}
                 </tr>
               </thead>
@@ -321,9 +401,17 @@ export default function PrintableReceipt({
                         {item.name[receiptLang] || item.name.de}
                       </p>
                       <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10.5px] text-[#666666] mt-0.5">
-                        <span>Länge: <strong>{item.selectedLength}</strong></span>
-                        <span>Haartyp: <strong>{item.hairType}</strong></span>
-                        {item.laceType && <span>Lace: <strong>{item.laceType}</strong></span>}
+                        <span>
+                          {t.length}: <strong>{item.selectedLength}</strong>
+                        </span>
+                        <span>
+                          {t.hairType}: <strong>{item.hairType}</strong>
+                        </span>
+                        {item.laceType && (
+                          <span>
+                            {t.lace}: <strong>{item.laceType}</strong>
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td className="py-3 px-2 text-center font-mono font-medium">{item.quantity}</td>
@@ -338,7 +426,7 @@ export default function PrintableReceipt({
                       </>
                     ) : (
                       <td className="py-3 px-2 text-right text-[10px] text-emerald-700 font-semibold">
-                        ✓ HD Lace & Cuticle OK
+                        {t.inspectionStatus}
                       </td>
                     )}
                   </tr>
@@ -351,38 +439,33 @@ export default function PrintableReceipt({
           <div className="py-6 flex flex-col sm:flex-row justify-between items-start gap-6 border-b border-[#E8E6E1]">
             <div className="max-w-xs text-[11px] text-[#666666] space-y-1.5">
               <p className="font-display uppercase tracking-wider text-[10px] text-[#0D0D0D] font-bold">
-                {receiptLang === 'de' ? 'Atelier Zertifizierung & Schutz' : 'Atelier Guarantee & Protection'}
+                {t.atelierNoteTitle}
               </p>
-              <p className="leading-relaxed">
-                {receiptLang === 'de'
-                  ? 'Jedes Haarteil wurde von Meisterhand gereinigt, entwirrt und in einer atmungsaktiven Macrown Seidenhülle für den DHL Express Versand vorbereitet.'
-                  : 'Every raw human hair piece was inspected, conditioned, and packaged in a breathable Macrown satin dust case for insured express transit.'}
+              <p className="leading-relaxed text-[11px]">
+                {t.atelierNoteText}
               </p>
-              <div className="mt-2 p-2 bg-[#F0F7FF] border border-[#0070BA]/30 rounded-[2px] text-[10px] text-[#003087]">
-                ✓ <strong>PayPal Verifizierung:</strong> Transaktion {order.transactionId || 'PP-TX-98421094'} mit vollem PayPal Käuferschutz autorisiert.
-              </div>
             </div>
 
             {!isPackingSlip ? (
               <div className="w-full sm:w-64 space-y-2 text-xs">
                 <div className="flex justify-between text-[#666666]">
-                  <span>{receiptLang === 'de' ? 'Zwischensumme (Netto)' : 'Subtotal (Net)'}:</span>
+                  <span>{t.subtotalNet}:</span>
                   <span className="font-mono">{formatEuro(nettoCents)}</span>
                 </div>
 
                 <div className="flex justify-between text-[#666666]">
-                  <span>{receiptLang === 'de' ? 'Inkl. 19% MwSt.' : 'Incl. 19% VAT'}:</span>
+                  <span>{t.tax}:</span>
                   <span className="font-mono">{formatEuro(order.taxCents)}</span>
                 </div>
 
                 <div className="flex justify-between text-[#666666]">
-                  <span>{receiptLang === 'de' ? 'DHL Express Versand' : 'DHL Express Shipping'}:</span>
-                  <span className="font-mono font-medium text-emerald-700">0,00 € (Gratis)</span>
+                  <span>{t.shipping}:</span>
+                  <span className="font-mono font-medium text-emerald-700">{t.free}</span>
                 </div>
 
                 <div className="pt-2 border-t-2 border-[#0D0D0D] flex justify-between items-baseline">
                   <span className="font-display font-bold uppercase text-xs tracking-wider text-[#0D0D0D]">
-                    {receiptLang === 'de' ? 'Gesamtbetrag (Brutto)' : 'Total (Gross)'}:
+                    {t.totalGross}:
                   </span>
                   <span className="font-serif font-bold text-xl text-[#0D0D0D]">
                     {formatEuro(order.totalCents)}
@@ -392,34 +475,29 @@ export default function PrintableReceipt({
             ) : (
               <div className="w-full sm:w-64 p-4 bg-[#F9F8F6] border border-[#E8E6E1] rounded-[2px] text-xs space-y-2 text-[#444444]">
                 <div className="text-[10px] font-display uppercase tracking-wider font-bold text-[#0D0D0D]">
-                  Versand-Checkliste
+                  {t.packingChecklist}
                 </div>
                 <div className="text-[10.5px] space-y-1">
-                  <p>✓ 100% Remy Rohhaar Echtheitszertifikat</p>
-                  <p>✓ Macrown Seiden-Aufbewahrungsbeutel</p>
-                  <p>✓ Pflegeanleitung & HD-Lace Guide</p>
-                  <p>✓ Versiegelter DHL Sicherheitsverschluss</p>
+                  <p>{t.itemCertificate}</p>
+                  <p>{t.itemDustBag}</p>
+                  <p>{t.itemCareGuide}</p>
                 </div>
               </div>
             )}
           </div>
 
-          {/* Legal Footer */}
-          <div className="pt-6 text-[9.5px] text-[#777777] grid grid-cols-1 sm:grid-cols-3 gap-4 leading-normal">
+          {/* Elegant Atelier Contact Footer */}
+          <div className="pt-6 text-[9.5px] text-[#777777] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 leading-normal border-t border-[#F0EEE9]">
             <div>
-              <p className="font-bold text-[#0D0D0D]">Macrown Hair Atelier</p>
-              <p>Inhaberin: Melodie Macrown</p>
-              <p>Königsallee 12, 40212 Düsseldorf</p>
+              <p className="font-bold text-[#0D0D0D]">{t.footerAtelier}</p>
+              <p>{t.footerLocation}</p>
             </div>
-            <div>
-              <p className="font-bold text-[#0D0D0D]">Steuer & Register</p>
-              <p>USt-IdNr.: DE 348 912 450</p>
-              <p>Finanzamt Düsseldorf-Altstadt</p>
-            </div>
-            <div>
-              <p className="font-bold text-[#0D0D0D]">Kundenservice & Concierge</p>
-              <p>E-Mail: hello@macrown.org</p>
-              <p>WhatsApp Concierge: +49 172 812 3222</p>
+            <div className="text-left sm:text-right">
+              <p className="font-bold text-[#0D0D0D]">{t.footerContact}</p>
+              <p>
+                E-Mail: <span className="font-mono">{t.footerEmail}</span> • Web:{' '}
+                <span className="font-mono">{t.footerWeb}</span> • WhatsApp: {t.footerPhone}
+              </p>
             </div>
           </div>
         </div>

@@ -953,9 +953,9 @@ export const INITIAL_ADMIN_USERS: AdminUser[] = [
   },
   {
     id: 'admin-2',
-    name: 'Macrown Master Desk',
+    name: 'Macrown Admin Staff',
     email: 'info@macrown.net',
-    role: 'super_admin',
+    role: 'admin',
     createdAt: '2026-11-24T22:50:00.000Z',
     status: 'active',
   },

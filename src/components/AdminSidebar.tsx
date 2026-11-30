@@ -158,8 +158,8 @@ export default function AdminSidebar({
           />
         </svg>
       ),
-      badge: adminRole === 'super_admin' ? 'Super Admin' : '🔒 Locked',
-      badgeColor: adminRole === 'super_admin' ? 'bg-[#DEA43E]/20 text-[#DEA43E] border border-[#DEA43E]/40 font-bold' : 'bg-white/10 text-white/50',
+      badge: 'Super Admin',
+      badgeColor: 'bg-[#DEA43E]/20 text-[#DEA43E] border border-[#DEA43E]/40 font-bold',
     },
     {
       id: 'team' as AdminTab,
@@ -175,8 +175,8 @@ export default function AdminSidebar({
           />
         </svg>
       ),
-      badge: adminRole === 'super_admin' ? 'RBAC' : '🔒 Locked',
-      badgeColor: adminRole === 'super_admin' ? 'bg-indigo-950/80 text-indigo-300 border border-indigo-700/50' : 'bg-white/10 text-white/50',
+      badge: 'RBAC',
+      badgeColor: 'bg-indigo-950/80 text-indigo-300 border border-indigo-700/50',
     },
     {
       id: 'settings' as AdminTab,
@@ -198,10 +198,18 @@ export default function AdminSidebar({
           />
         </svg>
       ),
-      badge: adminRole === 'super_admin' ? 'Super Admin' : '🔒 Locked',
-      badgeColor: adminRole === 'super_admin' ? 'bg-[#DEA43E]/20 text-[#DEA43E] border border-[#DEA43E]/40 font-bold' : 'bg-white/10 text-white/50',
+      badge: 'Super Admin',
+      badgeColor: 'bg-[#DEA43E]/20 text-[#DEA43E] border border-[#DEA43E]/40 font-bold',
     },
   ];
+
+  // Completely hide locked Super Admin tabs from staff members
+  const visibleNavItems = navItems.filter((item) => {
+    if (['config', 'team', 'settings'].includes(item.id)) {
+      return adminRole === 'super_admin';
+    }
+    return true;
+  });
 
   const handleSelectTab = (tab: AdminTab) => {
     setActiveTab(tab);
@@ -272,7 +280,7 @@ export default function AdminSidebar({
             {lang === 'de' ? 'Atelier Navigation' : 'Atelier Navigation'}
           </div>
 
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const isActive = activeTab === item.id;
             return (
               <button

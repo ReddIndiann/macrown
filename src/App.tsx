@@ -241,6 +241,24 @@ export default function App() {
                 localStorage.setItem('macrown_email_config', JSON.stringify(parsed));
               }
             }
+            const adminUsers = localStorage.getItem('macrown_admin_users');
+            if (adminUsers) {
+              const parsedUsers = JSON.parse(adminUsers);
+              if (Array.isArray(parsedUsers)) {
+                const updated = parsedUsers.map((u: any) =>
+                  u.email === 'info@macrown.net' ? { ...u, role: 'admin', name: 'Macrown Admin Staff' } : u
+                );
+                localStorage.setItem('macrown_admin_users', JSON.stringify(updated));
+              }
+            }
+            const existingOrders = localStorage.getItem('macrown_orders');
+            if (existingOrders) {
+              const parsedOrders = JSON.parse(existingOrders);
+              if (Array.isArray(parsedOrders)) {
+                const cleanedOrders = parsedOrders.filter((o: any) => o.id !== 'MC-401510' && o.id !== 'MC-793740');
+                localStorage.setItem('macrown_orders', JSON.stringify(cleanedOrders));
+              }
+            }
           } catch {}
           localStorage.setItem('macrown_secrets_cleaned_v1', 'true');
         }

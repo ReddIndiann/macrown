@@ -2,6 +2,7 @@ import {
   collection,
   doc,
   setDoc,
+  deleteDoc,
   onSnapshot,
   updateDoc,
   query,
@@ -41,6 +42,18 @@ export async function updateOrderStatusInFirestore(orderId: string, status: Orde
     });
   } catch (error) {
     console.warn('Firestore order status update notice:', error);
+  }
+}
+
+/**
+ * Deletes an order from Firebase Firestore
+ */
+export async function deleteOrderFromFirestore(orderId: string): Promise<void> {
+  try {
+    const orderRef = doc(db, ORDERS_COLLECTION, orderId);
+    await deleteDoc(orderRef);
+  } catch (error) {
+    console.warn('Firestore order delete notice:', error);
   }
 }
 

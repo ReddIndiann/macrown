@@ -35,6 +35,7 @@ import PrintableReceipt from './PrintableReceipt';
 import {
   listenToOrdersFromFirestore,
   updateOrderStatusInFirestore,
+  deleteOrderFromFirestore,
   syncEmailLogToFirestore,
   listenToEmailLogsFromFirestore,
 } from '../services/firestoreService';
@@ -151,7 +152,13 @@ export default function AdminPortal({
       try {
         const stored = localStorage.getItem('macrown_orders');
         if (stored) {
-          return JSON.parse(stored);
+          const parsed: Order[] = JSON.parse(stored);
+          if (Array.isArray(parsed)) {
+            // Automatically clear test orders MC-401510 and MC-793740
+            const cleaned = parsed.filter((o) => o.id !== 'MC-401510' && o.id !== 'MC-793740');
+            localStorage.setItem('macrown_orders', JSON.stringify(cleaned));
+            return cleaned;
+          }
         }
         localStorage.setItem('macrown_orders', JSON.stringify(INITIAL_ORDERS));
         return INITIAL_ORDERS;
@@ -236,6 +243,15 @@ export default function AdminPortal({
     updateOrderStatusInFirestore(orderId, newStatus);
   };
 
+  const handleDeleteOrder = (orderId: string) => {
+    if (window.confirm(lang === 'de' ? `Bestellung ${orderId} unwiderruflich löschen?` : `Permanently delete order ${orderId}?`)) {
+      const updated = orders.filter((o) => o.id !== orderId);
+      saveOrders(updated);
+      deleteOrderFromFirestore(orderId);
+      window.dispatchEvent(new CustomEvent('macrown_orders_updated'));
+    }
+  };
+
   // Super Admin & Admin Team (RBAC)
   const [adminUsers, setAdminUsers] = useState<AdminUser[]>(() => {
     if (typeof window !== 'undefined') {
@@ -243,7 +259,16 @@ export default function AdminPortal({
         const stored = localStorage.getItem('macrown_admin_users');
         if (stored) {
           const parsed = JSON.parse(stored);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            // Strictly enforce info@macrown.net as standard staff admin across all browser sessions
+            const normalized = parsed.map((u: AdminUser) =>
+              u.email.toLowerCase() === 'info@macrown.net'
+                ? { ...u, role: 'admin' as AdminRole, name: 'Macrown Admin Staff' }
+                : u
+            );
+            localStorage.setItem('macrown_admin_users', JSON.stringify(normalized));
+            return normalized;
+          }
         }
         localStorage.setItem('macrown_admin_users', JSON.stringify(INITIAL_ADMIN_USERS));
         return INITIAL_ADMIN_USERS;
@@ -263,11 +288,10 @@ export default function AdminPortal({
     }
   };
 
-  // Determine current user role
+  // Determine current user role (Super Admins with full system/RBAC privileges)
   const superAdminEmails = [
     'a@gmail.com',
     'danielkojo005@gmail.com',
-    'info@macrown.net',
     'reddindiann@gmail.com',
     'admin@macrown.org',
   ];
@@ -276,12 +300,21 @@ export default function AdminPortal({
 
   const currentUserRole: AdminRole = (() => {
     if (!effectiveEmail) return 'admin';
+    // info@macrown.net is strictly configured as regular staff admin
+    if (effectiveEmail === 'info@macrown.net') return 'admin';
     if (superAdminEmails.includes(effectiveEmail)) return 'super_admin';
     const found = adminUsers.find((u) => u.email.toLowerCase() === effectiveEmail);
     return found?.role || 'admin';
   })();
 
   const isSuperAdmin = currentUserRole === 'super_admin';
+
+  // Strict route guarding: instantly redirect staff members away from Super Admin tabs
+  useEffect(() => {
+    if (!isSuperAdmin && ['config', 'team', 'settings'].includes(activeTab)) {
+      setActiveTab('inventory');
+    }
+  }, [isSuperAdmin, activeTab]);
 
   // Email & SMTP Configuration state
   const [emailConfig, setEmailConfig] = useState<EmailConfig>(() => {
@@ -1023,12 +1056,17 @@ export default function AdminPortal({
     }
   };
 
-  // Sign out
+  // Sign out (remains on the Admin Portal Login screen)
   const handleSignOut = async () => {
-    await signOut(auth);
+    try {
+      await signOut(auth);
+    } catch (e) {
+      console.warn('Sign out notice:', e);
+    }
+    setCurrentUser(null);
     if (typeof window !== 'undefined') {
       localStorage.removeItem('macrown_admin_tab');
-      onExitAdmin();
+      window.history.replaceState(null, '', '#admin');
     }
   };
 
@@ -1994,23 +2032,20 @@ export default function AdminPortal({
                                       d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"
                                     />
                                   </svg>
-                                  <span>{lang === 'de' ? 'Rechnung drucken' : 'Print Receipt'}</span>
+                                  <span>{lang === 'de' ? 'Rechnung' : 'Receipt'}</span>
                                 </button>
 
-                                {/* GoBD Audit Protection - Order Not Deletable */}
-                                <div
-                                  className="px-2 py-1.5 text-[9.5px] font-mono font-semibold text-emerald-800 bg-emerald-50/80 border border-emerald-200 rounded-[1px] flex items-center gap-1 cursor-help"
-                                  title={
-                                    lang === 'de'
-                                      ? 'Handels- & Steuerrecht: Bestellungen und Rechnungen sind revisionssicher archiviert und nicht löschbar (GoBD-konform).'
-                                      : 'Audit & Fiscal Compliance: Orders and invoices are immutably archived and non-deletable (GoBD compliant).'
-                                  }
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteOrder(order.id)}
+                                  className="px-2 py-1.5 text-xs text-rose-600 hover:text-white bg-rose-50 hover:bg-rose-600 border border-rose-200 hover:border-rose-600 rounded-[1px] transition-colors flex items-center gap-1 font-display uppercase tracking-wider text-[10px] font-semibold cursor-pointer shadow-2xs"
+                                  title={lang === 'de' ? 'Bestellung löschen' : 'Delete order'}
                                 >
-                                  <svg className="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                   </svg>
-                                  <span className="hidden xl:inline">{lang === 'de' ? 'Revisionssicher' : 'Archived'}</span>
-                                </div>
+                                  <span>{lang === 'de' ? 'Löschen' : 'Delete'}</span>
+                                </button>
                               </div>
                             </td>
                           </tr>
