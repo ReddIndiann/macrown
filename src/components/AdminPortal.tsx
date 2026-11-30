@@ -19,7 +19,9 @@ import type {
   AdminUser,
   EmailConfig,
   PayPalConfig,
+  SentMailRecord,
 } from '../data';
+export type { SentMailRecord };
 import {
   INITIAL_ORDERS,
   INITIAL_FAQS,
@@ -30,18 +32,12 @@ import {
 } from '../data';
 import AdminSidebar, { type AdminTab } from './AdminSidebar';
 import PrintableReceipt from './PrintableReceipt';
-
-export interface SentMailRecord {
-  id: string;
-  recipientEmail: string;
-  recipientName?: string;
-  subject: string;
-  body: string;
-  templateType: 'custom' | 'order_update' | 'care_advice' | 'payment_receipt' | 'vip_invitation';
-  timestamp: string;
-  sender: string;
-  status: 'delivered' | 'sent';
-}
+import {
+  listenToOrdersFromFirestore,
+  updateOrderStatusInFirestore,
+  syncEmailLogToFirestore,
+  listenToEmailLogsFromFirestore,
+} from '../services/firestoreService';
 
 interface AdminPortalProps {
   products: Product[];
@@ -172,8 +168,19 @@ export default function AdminPortal({
   const [selectedReceiptOrder, setSelectedReceiptOrder] = useState<Order | null>(null);
   const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
 
-  // Real-time synchronization of orders (from Storefront checkouts & cross-tab events)
+  // Real-time synchronization of orders (from Cloud Firestore, Storefront checkouts & cross-tab events)
   useEffect(() => {
+    // 1. Live Firestore listener (cross-device sync across phones and computers)
+    const unsubscribeFirestore = listenToOrdersFromFirestore((remoteOrders) => {
+      if (remoteOrders && remoteOrders.length > 0) {
+        setOrders(remoteOrders);
+        try {
+          localStorage.setItem('macrown_orders', JSON.stringify(remoteOrders));
+        } catch {}
+      }
+    });
+
+    // 2. Local storage cross-tab events
     const syncOrdersFromStorage = () => {
       try {
         const stored = localStorage.getItem('macrown_orders');
@@ -191,6 +198,7 @@ export default function AdminPortal({
     window.addEventListener('macrown_orders_updated', syncOrdersFromStorage);
     window.addEventListener('storage', syncOrdersFromStorage);
     return () => {
+      unsubscribeFirestore();
       window.removeEventListener('macrown_orders_updated', syncOrdersFromStorage);
       window.removeEventListener('storage', syncOrdersFromStorage);
     };
@@ -225,6 +233,7 @@ export default function AdminPortal({
   const handleUpdateOrderStatus = (orderId: string, newStatus: OrderStatus) => {
     const updated = orders.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o));
     saveOrders(updated);
+    updateOrderStatusInFirestore(orderId, newStatus);
   };
 
   // Super Admin & Admin Team (RBAC)
@@ -451,6 +460,19 @@ export default function AdminPortal({
     }
   };
 
+  // Real-time synchronization of sent emails from Firestore
+  useEffect(() => {
+    const unsubscribeMails = listenToEmailLogsFromFirestore((remoteMails) => {
+      if (remoteMails && remoteMails.length > 0) {
+        setSentMails(remoteMails);
+        try {
+          localStorage.setItem('macrown_sent_emails', JSON.stringify(remoteMails));
+        } catch {}
+      }
+    });
+    return () => unsubscribeMails();
+  }, []);
+
   const applyMailTemplate = (
     templateKey: 'custom' | 'order_update' | 'care_advice' | 'payment_receipt' | 'vip_invitation',
     targetOrder?: Order
@@ -555,6 +577,21 @@ export default function AdminPortal({
 
       const updated = [newRecord, ...sentMails];
       saveSentMails(updated);
+
+      // Persist to Cloud Firestore for cross-device synchronization
+      syncEmailLogToFirestore(newRecord);
+
+      // Attempt dispatch via serverless backend if environment variables are configured
+      fetch('/api/send-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to: newRecord.recipientEmail,
+          subject: newRecord.subject,
+          text: newRecord.body,
+          fromName: emailConfigForm.senderName || 'Macrown Hair Atelier',
+        }),
+      }).catch(() => {});
 
       setIsSendingSimpleMail(false);
       setSimpleMailSuccessToast({
@@ -3493,8 +3530,11 @@ export default function AdminPortal({
                       {/* Client Secret */}
                       <div>
                         <div className="flex items-center justify-between mb-1">
-                          <label className="text-[11px] font-display uppercase tracking-wider text-[#666666] font-semibold">
-                            {lang === 'de' ? 'PayPal Secret Key (Privater Schlüssel) *' : 'PayPal Secret Key *'}
+                          <label className="text-[11px] font-display uppercase tracking-wider text-[#666666] font-semibold flex items-center gap-1.5">
+                            <span>{lang === 'de' ? 'PayPal Secret Key' : 'PayPal Secret Key'}</span>
+                            <span className="text-[9.5px] font-mono font-normal text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+                              🔒 Server ENV
+                            </span>
                           </label>
                           <button
                             type="button"
@@ -3506,12 +3546,16 @@ export default function AdminPortal({
                         </div>
                         <input
                           type={showPayPalSecret ? 'text' : 'password'}
-                          required
-                          value={payPalConfigForm.clientSecret}
+                          value={payPalConfigForm.clientSecret || ''}
                           onChange={(e) => setPayPalConfigForm({ ...payPalConfigForm, clientSecret: e.target.value.trim() })}
-                          placeholder="EAXkrG8uHOqaCw0ZgOG7..."
+                          placeholder="PAYPAL_CLIENT_SECRET (Wird sicher serverseitig verwaltet)"
                           className="w-full bg-[#F9F8F6] border border-[#E8E6E1] rounded-[2px] px-3 py-2 text-xs font-mono focus:outline-none focus:border-[#DEA43E]"
                         />
+                        <p className="text-[10px] text-[#7A7A7A] mt-1 leading-snug">
+                          {lang === 'de'
+                            ? 'Sicherheitshinweis: Der private Schlüssel wird sicher in Server-Umgebungsvariablen (PAYPAL_CLIENT_SECRET) hinterlegt, um Ihren Account vor Client-seitigen Leaks zu schützen.'
+                            : 'Security note: The private secret is managed in server environment variables (PAYPAL_CLIENT_SECRET) to protect your merchant account against client-side exposure.'}
+                        </p>
                       </div>
 
                       <div className="pt-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-t border-[#E8E6E1]">

@@ -221,6 +221,14 @@ export default function App() {
   const [cartItems, setCartItems] = useState<CartItem[]>(() => {
     if (typeof window !== 'undefined') {
       try {
+        // One-time purge of legacy pre-seeded development cart item
+        const hasCleanedLegacyCart = localStorage.getItem('macrown_cart_v2_clean');
+        if (!hasCleanedLegacyCart) {
+          localStorage.removeItem('macrown_cart');
+          localStorage.setItem('macrown_cart_v2_clean', 'true');
+          return [];
+        }
+
         const saved = localStorage.getItem('macrown_cart');
         if (saved) {
           const parsed = JSON.parse(saved);
@@ -230,13 +238,7 @@ export default function App() {
         console.error('Error loading saved cart', e);
       }
     }
-    return [
-      {
-        product: products[0] || PRODUCTS[0],
-        selectedLength: '24"',
-        quantity: 1,
-      },
-    ];
+    return [];
   });
 
   // Persist cart updates to localStorage

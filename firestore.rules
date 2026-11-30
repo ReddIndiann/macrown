@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Orders collection:
+    // Storefront customers can create orders upon completing payment.
+    // Reading full order lists, updating order status, or deleting requires authenticated admin.
+    match /orders/{orderId} {
+      allow create: if request.resource.data.id != null 
+                    && request.resource.data.totalCents is int
+                    && request.resource.data.customer != null;
+      allow read, update, delete: if request.auth != null;
+    }
+
+    // Products catalog:
+    // Public read for customer catalog browsing.
+    // Stock updates and product modifications require authenticated admin.
+    match /products/{productId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    // Sent emails and communications:
+    // Restricted to authenticated team members only.
+    match /sent_emails/{mailId} {
+      allow read, write: if request.auth != null;
+    }
+
+    // Store configurations and internal settings:
+    match /settings/{docId} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}

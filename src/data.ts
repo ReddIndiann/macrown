@@ -891,7 +891,7 @@ export interface EmailConfig {
 
 export interface PayPalConfig {
   clientId: string;
-  clientSecret: string;
+  clientSecret?: string;
   mode: 'live' | 'sandbox';
   currency: string;
   merchantName: string;
@@ -900,10 +900,10 @@ export interface PayPalConfig {
 
 export const INITIAL_PAYPAL_CONFIG: PayPalConfig = {
   clientId: 'BAAFzbyOzSWuwDdVwg0d6lCzykloakgIPD6_YGNU1ZuqBBEtOkGbo1YfRGa7SZl9H5SpzK1FpfIFD-vBFo',
-  clientSecret: 'EAXkrG8uHOqaCw0ZgOG7HouHdBXxl_9awlyhAbHihvVVl6LdJts2WOZ_Hq8Xi6PisvC4tlHuSMvIao8r',
+  clientSecret: '',
   mode: 'live',
   currency: 'EUR',
-  merchantName: 'Macrown Hair Atelier (Magdalene Aikins)',
+  merchantName: 'Macrown Hair Atelier',
   enabled: true,
 };
 
@@ -911,7 +911,7 @@ export const INITIAL_EMAIL_CONFIG: EmailConfig = {
   smtpHost: 'mail.privateemail.com',
   smtpPort: 465,
   smtpUser: 'info@macrown.net',
-  smtpPass: 'Macrown@2026!',
+  smtpPass: '',
   senderName: 'Macrown Hair Atelier',
   senderEmail: 'info@macrown.net',
   alertRecipient: 'danielkojo005@gmail.com',
@@ -920,6 +920,18 @@ export const INITIAL_EMAIL_CONFIG: EmailConfig = {
   enableAdminNewOrderAlert: true,
   enableStockAlerts: true,
 };
+
+export interface SentMailRecord {
+  id: string;
+  recipientEmail: string;
+  recipientName?: string;
+  subject: string;
+  body: string;
+  templateType: 'custom' | 'order_update' | 'care_advice' | 'payment_receipt' | 'vip_invitation';
+  timestamp: string;
+  sender: string;
+  status: 'delivered' | 'sent';
+}
 
 export const INITIAL_ADMIN_USERS: AdminUser[] = [
   {

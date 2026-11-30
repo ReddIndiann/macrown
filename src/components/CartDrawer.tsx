@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { Product, Lang, Order, PayPalConfig } from '../data';
 import { INITIAL_ORDERS, INITIAL_PAYPAL_CONFIG } from '../data';
 import PrintableReceipt from './PrintableReceipt';
+import { syncOrderToFirestore } from '../services/firestoreService';
 
 export interface CartItem {
   product: Product;
@@ -74,53 +75,98 @@ export default function CartDrawer({
     };
   }, []);
 
-  if (!isOpen) return null;
+  const [isSdkLoaded, setIsSdkLoaded] = useState(false);
+  const [isSdkLoading, setIsSdkLoading] = useState(false);
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+  const paypalButtonContainerRef = useRef<HTMLDivElement>(null);
 
   const totalCents = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const totalFormatted = (totalCents / 100).toFixed(2).replace('.', ',') + ' €';
 
-  const threshold = t.cart.freeShippingThreshold || 15000;
+  const threshold = t?.cart?.freeShippingThreshold || 15000;
   const remainingForFreeShipping = Math.max(0, threshold - totalCents);
   const progressPercent = Math.min(100, (totalCents / threshold) * 100);
 
-  // Generate WhatsApp manifest
-  const handleWhatsAppOrder = () => {
-    const itemList = items
-      .map(
-        (i) =>
-          `• ${i.quantity}x ${i.product.name[lang]} (${i.selectedLength}) – ${((i.product.price * i.quantity) / 100).toFixed(2).replace('.', ',')} €`
-      )
-      .join('\n');
+  // Synchronized refs so callbacks always read fresh values without triggering effect re-mounts
+  const formDataRef = useRef(formData);
+  formDataRef.current = formData;
 
-    const msg = encodeURIComponent(
-      lang === 'de'
-        ? `Hallo Macrown Atelier ✨ Ich möchte gerne folgende Bestellung aufgeben:\n\n${itemList}\n\nGesamtsumme: ${totalFormatted}\n(Kostenloser versicherter DHL Express Versand)\n\nBitte teilt mir die Zahlungsmöglichkeiten und Lieferzeit mit!`
-        : `Hello Macrown Atelier ✨ I would like to place the following order:\n\n${itemList}\n\nTotal: ${totalFormatted}\n(Free Insured DHL Express Shipping)\n\nPlease advise on payment and delivery timeline!`
-    );
+  const totalCentsRef = useRef(totalCents);
+  totalCentsRef.current = totalCents;
 
-    window.open(`https://wa.me/491728123222?text=${msg}`, '_blank');
-  };
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
 
-  const handlePlaceOrder = (e: React.FormEvent) => {
-    e.preventDefault();
+  const payPalConfigRef = useRef(payPalConfig);
+  payPalConfigRef.current = payPalConfig;
+
+  const isAddressComplete = Boolean(
+    formData.fullName.trim() &&
+    formData.email.trim() &&
+    formData.street.trim() &&
+    formData.postalCode.trim() &&
+    formData.city.trim()
+  );
+
+  // Load official PayPal JS SDK when entering checkout
+  useEffect(() => {
+    if (!isOpen || !isCheckoutStep || !payPalConfig.enabled || !payPalConfig.clientId) return;
+
+    if ((window as any).paypal) {
+      setIsSdkLoaded(true);
+      return;
+    }
+
+    const scriptId = 'macrown-paypal-sdk';
+    const existing = document.getElementById(scriptId) as HTMLScriptElement;
+    if (existing) {
+      if ((window as any).paypal) {
+        setIsSdkLoaded(true);
+      }
+      return;
+    }
+
+    setIsSdkLoading(true);
+    const script = document.createElement('script');
+    script.id = scriptId;
+    script.src = `https://www.paypal.com/sdk/js?client-id=${payPalConfig.clientId}&currency=${payPalConfig.currency || 'EUR'}&locale=${lang === 'de' ? 'de_DE' : 'en_US'}&components=buttons`;
+    script.async = true;
+    script.onload = () => {
+      setIsSdkLoaded(true);
+      setIsSdkLoading(false);
+    };
+    script.onerror = (err) => {
+      console.warn('Failed to load PayPal SDK', err);
+      setIsSdkLoading(false);
+    };
+    document.body.appendChild(script);
+  }, [isOpen, isCheckoutStep, payPalConfig.clientId, payPalConfig.currency, payPalConfig.enabled, lang]);
+
+  // Reusable order finalizer
+  const createAndFinalizeOrder = (transactionId?: string) => {
+    const currentForm = formDataRef.current;
+    const currentTotal = totalCentsRef.current;
+    const currentItems = itemsRef.current;
+
     const generatedId = 'MC-' + Math.floor(100000 + Math.random() * 900000);
     const invoiceNum = 'INV-2026-' + generatedId.replace('MC-', '');
-    const calculatedTax = Math.round(totalCents - totalCents / 1.19);
+    const calculatedTax = Math.round(currentTotal - currentTotal / 1.19);
+    const realOrMockTx = transactionId || ('PP-TX-' + Math.floor(10000000 + Math.random() * 90000000));
 
     const newOrder: Order = {
       id: generatedId,
       invoiceNumber: invoiceNum,
       createdAt: new Date().toISOString(),
       customer: {
-        fullName: formData.fullName || 'Kundin',
-        email: formData.email || 'kundin@macrown.org',
-        phone: formData.phone || '+49 170 1234567',
-        street: formData.street || 'Königsallee 1',
-        city: formData.city || 'Düsseldorf',
-        postalCode: formData.postalCode || '40212',
-        country: formData.country || 'Deutschland',
+        fullName: currentForm.fullName.trim() || 'Kundin',
+        email: currentForm.email.trim() || 'kundin@macrown.org',
+        phone: currentForm.phone.trim() || '+49 170 1234567',
+        street: currentForm.street.trim() || 'Königsallee 1',
+        city: currentForm.city.trim() || 'Düsseldorf',
+        postalCode: currentForm.postalCode.trim() || '40212',
+        country: currentForm.country || 'Deutschland',
       },
-      items: items.map((i) => ({
+      items: currentItems.map((i) => ({
         productId: i.product.id,
         name: i.product.name,
         category: i.product.category,
@@ -132,10 +178,10 @@ export default function CartDrawer({
         image: i.product.image,
       })),
       paymentMethod: 'paypal',
-      transactionId: 'PP-TX-' + Math.floor(10000000 + Math.random() * 90000000),
-      subtotalCents: totalCents,
+      transactionId: realOrMockTx,
+      subtotalCents: currentTotal,
       shippingCents: 0,
-      totalCents: totalCents,
+      totalCents: currentTotal,
       taxCents: calculatedTax,
       status: 'paid',
     };
@@ -149,13 +195,16 @@ export default function CartDrawer({
       console.warn('LocalStorage order write notice:', err);
     }
 
+    // Persist to Cloud Firestore for cross-device real-time sync
+    syncOrderToFirestore(newOrder);
+
     // Automatically update stock in product catalog
     try {
       const storedProducts = localStorage.getItem('macrown_products');
       if (storedProducts) {
         const parsedProducts: Product[] = JSON.parse(storedProducts);
         const updatedProducts = parsedProducts.map((p) => {
-          const orderedItem = items.find((i) => i.product.id === p.id);
+          const orderedItem = currentItems.find((i) => i.product.id === p.id);
           if (orderedItem) {
             const currentQty = p.stockQuantity ?? 10;
             const newQty = Math.max(0, currentQty - orderedItem.quantity);
@@ -175,6 +224,161 @@ export default function CartDrawer({
     setOrderId(generatedId);
     setCurrentOrder(newOrder);
     setOrderConfirmed(true);
+  };
+
+  // Render official PayPal Buttons into container (mounted once per checkout session)
+  useEffect(() => {
+    if (!isCheckoutStep || !isSdkLoaded || !(window as any).paypal || !paypalButtonContainerRef.current) return;
+
+    const container = paypalButtonContainerRef.current;
+    container.innerHTML = '';
+    let isSubscribed = true;
+
+    try {
+      const buttons = (window as any).paypal.Buttons({
+        style: {
+          layout: 'vertical',
+          color: 'gold',
+          shape: 'rect',
+          label: 'paypal',
+          height: 48,
+        },
+        onClick: (_data: any, actions: any) => {
+          const currentForm = formDataRef.current;
+          if (
+            !currentForm.fullName.trim() ||
+            !currentForm.email.trim() ||
+            !currentForm.street.trim() ||
+            !currentForm.postalCode.trim() ||
+            !currentForm.city.trim()
+          ) {
+            alert(
+              lang === 'de'
+                ? 'Bitte füllen Sie zuerst Name, E-Mail und vollständige Lieferadresse oben aus.'
+                : 'Please complete your name, email, and full delivery address above first.'
+            );
+            return actions.reject();
+          }
+          return actions.resolve();
+        },
+        createOrder: async (_data: any, actions: any) => {
+          const currentTotal = totalCentsRef.current;
+          const currentItems = itemsRef.current;
+          const currentConfig = payPalConfigRef.current;
+
+          // Attempt secure server-side order generation first if /api endpoint is live
+          try {
+            const serverRes = await fetch('/api/create-paypal-order', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                totalCents: currentTotal,
+                currency: currentConfig.currency || 'EUR',
+              }),
+            });
+            if (serverRes.ok) {
+              const serverData = await serverRes.json();
+              if (serverData.orderId) return serverData.orderId;
+            }
+          } catch {
+            // Serverless endpoint not deployed, cleanly fall back to client action
+          }
+
+          const desc = `Macrown Atelier (${currentItems.map((i) => `${i.quantity}x ${i.product.name[lang] || i.product.name.de}`).join(', ')})`;
+
+          const purchaseUnit: any = {
+            description: desc.slice(0, 120),
+            amount: {
+              currency_code: currentConfig.currency || 'EUR',
+              value: (currentTotal / 100).toFixed(2),
+            },
+          };
+
+          return actions.order.create({
+            intent: 'CAPTURE',
+            purchase_units: [purchaseUnit],
+            application_context: {
+              brand_name: 'Macrown Hair Atelier',
+              shipping_preference: 'GET_FROM_FILE',
+              user_action: 'PAY_NOW',
+            },
+          });
+        },
+        onApprove: async (data: any, actions: any) => {
+          setIsProcessingPayment(true);
+          try {
+            let realTxId = data.orderID;
+            try {
+              const captureRes = await fetch('/api/capture-paypal-order', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ orderId: data.orderID }),
+              });
+              if (captureRes.ok) {
+                const captureData = await captureRes.json();
+                realTxId = captureData.id || realTxId;
+              } else {
+                const details = await actions.order.capture();
+                realTxId = details.id || realTxId;
+              }
+            } catch {
+              const details = await actions.order.capture();
+              realTxId = details.id || realTxId;
+            }
+            createAndFinalizeOrder(realTxId);
+          } catch (err) {
+            console.error('Error capturing PayPal payment', err);
+            alert(
+              lang === 'de'
+                ? 'Zahlung konnte nicht abgeschlossen werden. Bitte erneut versuchen.'
+                : 'Payment capture failed. Please try again.'
+            );
+          } finally {
+            setIsProcessingPayment(false);
+          }
+        },
+        onError: (err: any) => {
+          console.error('PayPal Smart Button error', err);
+        },
+      });
+
+      if (buttons.isEligible()) {
+        buttons.render(container).catch((err: any) => {
+          if (isSubscribed) {
+            console.warn('PayPal button render notice:', err);
+          }
+        });
+      }
+    } catch (err) {
+      console.warn('Error mounting PayPal buttons', err);
+    }
+
+    return () => {
+      isSubscribed = false;
+      if (container) {
+        container.innerHTML = '';
+      }
+    };
+  }, [isCheckoutStep, isSdkLoaded, payPalConfig.clientId, payPalConfig.currency, lang]);
+
+  if (!isOpen) return null;
+
+  // Generate WhatsApp manifest
+  const handleWhatsAppOrder = () => {
+    const itemList = items
+      .map(
+        (i) =>
+          `• ${i.quantity}x ${i.product.name[lang]} (${i.selectedLength}) – ${((i.product.price * i.quantity) / 100).toFixed(2).replace('.', ',')} €`
+      )
+      .join('\n');
+
+    const msg = encodeURIComponent(
+      lang === 'de'
+        ? `Hallo Macrown Atelier ✨ Ich möchte gerne folgende Bestellung aufgeben:\n\n${itemList}\n\nGesamtsumme: ${totalFormatted}\n(Kostenloser versicherter DHL Express Versand)\n\nBitte teilt mir die Zahlungsmöglichkeiten und Lieferzeit mit!`
+        : `Hello Macrown Atelier ✨ I would like to place the following order:\n\n${itemList}\n\nTotal: ${totalFormatted}\n(Free Insured DHL Express Shipping)\n\nPlease advise on payment and delivery timeline!`
+    );
+
+    window.open(`https://wa.me/491728123222?text=${msg}`, '_blank');
   };
 
   const resetAndClose = () => {
@@ -324,7 +528,7 @@ export default function CartDrawer({
               </div>
             ) : isCheckoutStep ? (
               /* 2. CHECKOUT FORM */
-              <form onSubmit={handlePlaceOrder} className="space-y-4 text-xs">
+              <form onSubmit={(e) => { e.preventDefault(); if (isAddressComplete) createAndFinalizeOrder(); }} className="space-y-4 text-xs">
                 <div className="bg-white p-4 rounded-[2px] border border-[#E8E6E1] space-y-3">
                   <span className="font-display uppercase tracking-wider text-[10px] text-[#DEA43E] font-bold block">
                     {lang === 'de' ? '1. Lieferadresse' : '1. Delivery Address'}
@@ -417,49 +621,86 @@ export default function CartDrawer({
                   </div>
                 </div>
 
-                {/* 2. PAYPAL EXPRESS PAYMENT PANEL */}
-                <div className="bg-[#FFFFFF] p-4 rounded-[2px] border border-[#003087]/25 shadow-xs space-y-3">
+                {/* 2. SECURE PAYMENT PANEL */}
+                <div className="bg-[#FAF9F7] p-4 rounded-[2px] border border-[#E8E6E1] space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="font-display uppercase tracking-wider text-[10px] text-[#003087] font-bold flex items-center gap-1.5">
-                      <span className="font-serif italic font-extrabold text-sm text-[#003087]">P</span>
-                      <span className="font-serif italic font-extrabold text-sm text-[#0079C1] -ml-1.5">P</span>
-                      <span className="font-sans font-bold tracking-normal ml-0.5 text-xs text-[#0D0D0D]">PayPal Express Checkout</span>
+                    <span className="font-display uppercase tracking-wider text-[10.5px] text-[#0D0D0D] font-bold flex items-center gap-2">
+                      <span className="font-serif italic font-extrabold text-[#003087]">P</span>
+                      <span className="font-serif italic font-extrabold text-[#0079C1] -ml-2">P</span>
+                      <span className="font-sans font-medium text-xs text-[#0D0D0D]">PayPal & Kartenzahlung</span>
                     </span>
-                    <span className="px-2 py-0.5 bg-emerald-50 text-emerald-800 text-[9.5px] font-semibold rounded-[1px] border border-emerald-300">
+                    <span className="px-2 py-0.5 bg-emerald-50 text-emerald-800 text-[10px] font-semibold rounded-[1px] border border-emerald-200">
                       ✓ Käuferschutz
                     </span>
                   </div>
 
                   <p className="text-[11px] text-[#666666] leading-relaxed">
                     {lang === 'de'
-                      ? 'Zahle geschützt und schnell via PayPal (Konto, Lastschrift oder Kreditkarte über PayPal). Mit vollem Käuferschutz und sofortiger Auftragsbestätigung.'
-                      : 'Pay securely and quickly via PayPal (account, direct debit, or card through PayPal). Full buyer protection and instant confirmation.'}
+                      ? 'Bezahlen Sie geschützt und schnell via PayPal, Kreditkarte oder Lastschrift. Mit vollem Käuferschutz und sofortiger Auftragsbestätigung.'
+                      : 'Pay securely and quickly via PayPal, credit card, or direct debit. Full buyer protection and instant confirmation.'}
                   </p>
-
-                  <div className="pt-2 border-t border-[#E8E6E1] flex flex-col gap-1 text-[10px] text-[#777777]">
-                    <div className="flex items-center justify-between">
-                      <span className="flex items-center gap-1.5 text-emerald-800 font-semibold font-mono">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                        {payPalConfig.merchantName || 'Macrown Hair Atelier'}
-                      </span>
-                      <span className="font-mono text-[#888]">
-                        ID: {payPalConfig.clientId.slice(0, 12)}...
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between text-[9.5px] text-[#888]">
-                      <span>🔒 256-Bit SSL Verschlüsselung</span>
-                      <span>⚡ DHL Express Priorität</span>
-                    </div>
-                  </div>
                 </div>
 
-                <button
-                  type="submit"
-                  className="w-full py-4 bg-[#0070BA] hover:bg-[#003087] text-white text-xs font-display uppercase tracking-[0.2em] font-bold rounded-[2px] transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <span className="font-serif italic font-extrabold text-sm">PP</span>
-                  <span>{lang === 'de' ? `Mit PayPal bezahlen (${totalFormatted})` : `Pay with PayPal (${totalFormatted})`}</span>
-                </button>
+                {/* Official PayPal Live Smart Buttons & Processing State */}
+                <div className="space-y-3 pt-1">
+                  {isProcessingPayment && (
+                    <div className="p-4 bg-amber-50 border border-amber-200 text-amber-900 rounded-[2px] text-center text-xs space-y-2">
+                      <div className="w-5 h-5 border-2 border-[#DEA43E] border-t-transparent rounded-full animate-spin mx-auto"></div>
+                      <span className="font-semibold block">
+                        {lang === 'de'
+                          ? 'Zahlung wird bei PayPal autorisiert & verbucht...'
+                          : 'Authorizing & capturing PayPal transaction...'}
+                      </span>
+                    </div>
+                  )}
+
+                  {!isAddressComplete && (
+                    <div className="p-3 bg-[#F9F8F6] border border-[#E8E6E1] text-[#7A7A7A] rounded-[2px] text-xs flex items-center gap-2.5">
+                      <span className="text-[#DEA43E] font-bold">ℹ</span>
+                      <span className="leading-snug text-[11px]">
+                        {lang === 'de'
+                          ? 'Bitte tragen Sie oben Ihre Lieferadresse ein, um die Bezahlung abzuschließen.'
+                          : 'Please enter your delivery address above to complete your order.'}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Real PayPal JS SDK Smart Buttons Container */}
+                  <div
+                    ref={paypalButtonContainerRef}
+                    className={`min-h-[48px] space-y-2 transition-all duration-300 ${
+                      !isAddressComplete || isProcessingPayment ? 'opacity-35 pointer-events-none' : 'opacity-100'
+                    }`}
+                  />
+
+                  {isSdkLoading && (
+                    <div className="py-4 text-center text-xs text-[#7A7A7A] flex items-center justify-center gap-2">
+                      <div className="w-4 h-4 border-2 border-[#0070BA] border-t-transparent rounded-full animate-spin"></div>
+                      <span>
+                        {lang === 'de'
+                          ? 'Sichere PayPal-Zahlungsschnittstelle wird geladen...'
+                          : 'Loading secure PayPal gateway...'}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Staff / Test Mode simulation link (only visible in local development or for logged in staff) */}
+                  {typeof window !== 'undefined' &&
+                    (window.location.hostname === 'localhost' ||
+                      window.location.hostname === '127.0.0.1' ||
+                      Boolean(localStorage.getItem('macrown_admin_tab'))) && (
+                      <div className="pt-2 border-t border-[#E8E6E1] flex flex-col sm:flex-row items-start sm:items-center justify-between text-[10px] gap-1 text-[#888]">
+                        <span>{lang === 'de' ? 'Für Team & Entwicklung:' : 'Staff / Test Mode:'}</span>
+                        <button
+                          type="button"
+                          onClick={() => createAndFinalizeOrder()}
+                          className="text-[#8B6B23] hover:underline cursor-pointer font-mono font-medium"
+                        >
+                          ⚡ {lang === 'de' ? 'Test-Bestellung ohne Echtgeld simulieren' : 'Simulate order without real charge'}
+                        </button>
+                      </div>
+                    )}
+                </div>
               </form>
             ) : items.length === 0 ? (
               /* 3. EMPTY CART STATE */
