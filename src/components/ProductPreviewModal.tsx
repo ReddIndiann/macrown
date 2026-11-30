@@ -313,7 +313,7 @@ export default function ProductPreviewModal({
                       : `Hello Macrown Atelier ✨ I am interested in "${name}" in length ${selectedLength}. Could you advise me?`
                   )}`}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="w-full mt-3 py-2.5 px-4 rounded-[2px] text-[10.5px] font-display uppercase tracking-wider font-semibold border border-[#DEA43E]/50 text-[#0D0D0D] hover:bg-[#FDF9F0] transition-colors flex items-center justify-center gap-2"
                 >
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />

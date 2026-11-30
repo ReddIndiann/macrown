@@ -94,7 +94,7 @@ export function ConsultationBanner({ t }: { t: typeof LANG.de }) {
             <a
               href="https://wa.me/491728123222"
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="btn-shimmer inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-3.5 sm:py-4 bg-[#DEA43E] text-[#0D0D0D] text-[10px] sm:text-[11px] font-display uppercase tracking-[0.2em] sm:tracking-[0.25em] font-bold rounded-[2px] hover:bg-[#C79237] transition-all shadow-md"
             >
               <span>{consult.btn}</span>

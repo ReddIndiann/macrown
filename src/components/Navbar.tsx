@@ -48,7 +48,7 @@ export default function Navbar({
               <a
                 href="https://wa.me/491728123222"
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 text-white/90 hover:text-[#DEA43E] transition-colors group"
                 title="VIP WhatsApp Beratung"
               >
@@ -416,7 +416,7 @@ export default function Navbar({
                 <a
                   href="https://wa.me/491728123222"
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="flex items-center justify-center gap-1.5 w-full py-2 bg-[#DEA43E] text-[#0D0D0D] text-[10px] font-display uppercase tracking-[0.2em] font-bold rounded-[2px] hover:bg-[#C79237] transition-colors"
                 >
                   <span>WhatsApp Chat starten</span>

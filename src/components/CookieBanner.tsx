@@ -100,7 +100,7 @@ export default function CookieBanner({ lang }: CookieBannerProps) {
               <a
                 href="https://www.macrown.org/datenschutzerklaerung/"
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="text-[#DEA43E] underline hover:text-white transition-colors"
               >
                 Datenschutzerklärung
@@ -109,7 +109,7 @@ export default function CookieBanner({ lang }: CookieBannerProps) {
               <a
                 href="https://www.macrown.org/impressum/"
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="text-[#DEA43E] underline hover:text-white transition-colors"
               >
                 Impressum
@@ -121,7 +121,7 @@ export default function CookieBanner({ lang }: CookieBannerProps) {
               <a
                 href="https://www.macrown.org/datenschutzerklaerung/"
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="text-[#DEA43E] underline hover:text-white transition-colors"
               >
                 Privacy Policy
@@ -130,7 +130,7 @@ export default function CookieBanner({ lang }: CookieBannerProps) {
               <a
                 href="https://www.macrown.org/impressum/"
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="text-[#DEA43E] underline hover:text-white transition-colors"
               >
                 Imprint

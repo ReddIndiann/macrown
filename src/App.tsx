@@ -221,7 +221,30 @@ export default function App() {
   const [cartItems, setCartItems] = useState<CartItem[]>(() => {
     if (typeof window !== 'undefined') {
       try {
-        // One-time purge of legacy pre-seeded development cart item
+        // One-time purge of legacy pre-seeded development cart item & cached secrets
+        const hasCleanedLegacySecrets = localStorage.getItem('macrown_secrets_cleaned_v1');
+        if (!hasCleanedLegacySecrets) {
+          try {
+            const pp = localStorage.getItem('macrown_paypal_config');
+            if (pp) {
+              const parsed = JSON.parse(pp);
+              if (parsed.clientSecret) {
+                delete parsed.clientSecret;
+                localStorage.setItem('macrown_paypal_config', JSON.stringify(parsed));
+              }
+            }
+            const mail = localStorage.getItem('macrown_email_config');
+            if (mail) {
+              const parsed = JSON.parse(mail);
+              if (parsed.smtpPass) {
+                delete parsed.smtpPass;
+                localStorage.setItem('macrown_email_config', JSON.stringify(parsed));
+              }
+            }
+          } catch {}
+          localStorage.setItem('macrown_secrets_cleaned_v1', 'true');
+        }
+
         const hasCleanedLegacyCart = localStorage.getItem('macrown_cart_v2_clean');
         if (!hasCleanedLegacyCart) {
           localStorage.removeItem('macrown_cart');
