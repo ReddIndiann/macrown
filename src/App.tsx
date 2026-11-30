@@ -179,6 +179,30 @@ export default function App() {
     }
   };
 
+  // Sync products state when stock is updated via cart checkout or cross-tab
+  useEffect(() => {
+    const handleProductsUpdated = () => {
+      try {
+        const saved = localStorage.getItem('macrown_products');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setProducts(parsed);
+          }
+        }
+      } catch (e) {
+        console.error('Error syncing products', e);
+      }
+    };
+
+    window.addEventListener('macrown_products_updated', handleProductsUpdated);
+    window.addEventListener('storage', handleProductsUpdated);
+    return () => {
+      window.removeEventListener('macrown_products_updated', handleProductsUpdated);
+      window.removeEventListener('storage', handleProductsUpdated);
+    };
+  }, []);
+
   const handleExitAdmin = () => {
     setIsAdminView(false);
     setCurrentPage('home');

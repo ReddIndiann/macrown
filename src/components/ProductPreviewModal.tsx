@@ -27,7 +27,7 @@ export default function ProductPreviewModal({
   // Sync state when product changes during render
   if (product && product.id !== currentProductId) {
     setCurrentProductId(product.id);
-    setSelectedLength(product.lengths[0]);
+    setSelectedLength(product.lengths?.[0] || '20"');
     setSelectedImage(product.image);
     setQuantity(1);
     setAddedSuccess(false);

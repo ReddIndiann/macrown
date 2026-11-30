@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import type { Product, Lang, Order } from '../data';
+import { useState, useEffect } from 'react';
+import type { Product, Lang, Order, PayPalConfig } from '../data';
+import { INITIAL_ORDERS, INITIAL_PAYPAL_CONFIG } from '../data';
 import PrintableReceipt from './PrintableReceipt';
 
 export interface CartItem {
@@ -43,6 +44,35 @@ export default function CartDrawer({
     postalCode: '',
     country: 'Deutschland',
   });
+
+  const [payPalConfig, setPayPalConfig] = useState<PayPalConfig>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem('macrown_paypal_config');
+        if (stored) return JSON.parse(stored);
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+    return INITIAL_PAYPAL_CONFIG;
+  });
+
+  useEffect(() => {
+    const handlePayPalConfigUpdated = (e: any) => {
+      if (e.detail) {
+        setPayPalConfig(e.detail);
+      } else {
+        const stored = localStorage.getItem('macrown_paypal_config');
+        if (stored) setPayPalConfig(JSON.parse(stored));
+      }
+    };
+    window.addEventListener('macrown_paypal_config_updated', handlePayPalConfigUpdated);
+    window.addEventListener('storage', handlePayPalConfigUpdated);
+    return () => {
+      window.removeEventListener('macrown_paypal_config_updated', handlePayPalConfigUpdated);
+      window.removeEventListener('storage', handlePayPalConfigUpdated);
+    };
+  }, []);
 
   if (!isOpen) return null;
 
@@ -112,10 +142,34 @@ export default function CartDrawer({
 
     try {
       const stored = localStorage.getItem('macrown_orders');
-      const parsed: Order[] = stored ? JSON.parse(stored) : [];
+      const parsed: Order[] = stored ? JSON.parse(stored) : INITIAL_ORDERS;
       localStorage.setItem('macrown_orders', JSON.stringify([newOrder, ...parsed]));
+      window.dispatchEvent(new CustomEvent('macrown_orders_updated', { detail: newOrder }));
     } catch (err) {
       console.warn('LocalStorage order write notice:', err);
+    }
+
+    // Automatically update stock in product catalog
+    try {
+      const storedProducts = localStorage.getItem('macrown_products');
+      if (storedProducts) {
+        const parsedProducts: Product[] = JSON.parse(storedProducts);
+        const updatedProducts = parsedProducts.map((p) => {
+          const orderedItem = items.find((i) => i.product.id === p.id);
+          if (orderedItem) {
+            const currentQty = p.stockQuantity ?? 10;
+            const newQty = Math.max(0, currentQty - orderedItem.quantity);
+            const newStatus: Product['stockStatus'] =
+              newQty === 0 ? 'out_of_stock' : newQty <= 3 ? 'low_stock' : 'in_stock';
+            return { ...p, stockQuantity: newQty, stockStatus: newStatus };
+          }
+          return p;
+        });
+        localStorage.setItem('macrown_products', JSON.stringify(updatedProducts));
+        window.dispatchEvent(new CustomEvent('macrown_products_updated', { detail: updatedProducts }));
+      }
+    } catch (err) {
+      console.warn('Stock update notice:', err);
     }
 
     setOrderId(generatedId);
@@ -382,9 +436,20 @@ export default function CartDrawer({
                       : 'Pay securely and quickly via PayPal (account, direct debit, or card through PayPal). Full buyer protection and instant confirmation.'}
                   </p>
 
-                  <div className="pt-2 border-t border-[#E8E6E1] flex items-center justify-between text-[10px] text-[#777777]">
-                    <span>🔒 256-Bit SSL Verschlüsselung</span>
-                    <span>⚡ DHL Express Priorität</span>
+                  <div className="pt-2 border-t border-[#E8E6E1] flex flex-col gap-1 text-[10px] text-[#777777]">
+                    <div className="flex items-center justify-between">
+                      <span className="flex items-center gap-1.5 text-emerald-800 font-semibold font-mono">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        {payPalConfig.merchantName || 'Macrown Hair Atelier'}
+                      </span>
+                      <span className="font-mono text-[#888]">
+                        ID: {payPalConfig.clientId.slice(0, 12)}...
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-[9.5px] text-[#888]">
+                      <span>🔒 256-Bit SSL Verschlüsselung</span>
+                      <span>⚡ DHL Express Priorität</span>
+                    </div>
                   </div>
                 </div>
 

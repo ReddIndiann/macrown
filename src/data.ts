@@ -889,6 +889,24 @@ export interface EmailConfig {
   enableStockAlerts: boolean;
 }
 
+export interface PayPalConfig {
+  clientId: string;
+  clientSecret: string;
+  mode: 'live' | 'sandbox';
+  currency: string;
+  merchantName: string;
+  enabled: boolean;
+}
+
+export const INITIAL_PAYPAL_CONFIG: PayPalConfig = {
+  clientId: 'BAAFzbyOzSWuwDdVwg0d6lCzykloakgIPD6_YGNU1ZuqBBEtOkGbo1YfRGa7SZl9H5SpzK1FpfIFD-vBFo',
+  clientSecret: 'EAXkrG8uHOqaCw0ZgOG7HouHdBXxl_9awlyhAbHihvVVl6LdJts2WOZ_Hq8Xi6PisvC4tlHuSMvIao8r',
+  mode: 'live',
+  currency: 'EUR',
+  merchantName: 'Macrown Hair Atelier (Magdalene Aikins)',
+  enabled: true,
+};
+
 export const INITIAL_EMAIL_CONFIG: EmailConfig = {
   smtpHost: 'mail.privateemail.com',
   smtpPort: 465,

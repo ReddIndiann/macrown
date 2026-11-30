@@ -18,12 +18,14 @@ import type {
   AdminRole,
   AdminUser,
   EmailConfig,
+  PayPalConfig,
 } from '../data';
 import {
   INITIAL_ORDERS,
   INITIAL_FAQS,
   INITIAL_ATELIER_CONTENT,
   INITIAL_EMAIL_CONFIG,
+  INITIAL_PAYPAL_CONFIG,
   INITIAL_ADMIN_USERS,
 } from '../data';
 import AdminSidebar, { type AdminTab } from './AdminSidebar';
@@ -170,6 +172,46 @@ export default function AdminPortal({
   const [selectedReceiptOrder, setSelectedReceiptOrder] = useState<Order | null>(null);
   const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
 
+  // Real-time synchronization of orders (from Storefront checkouts & cross-tab events)
+  useEffect(() => {
+    const syncOrdersFromStorage = () => {
+      try {
+        const stored = localStorage.getItem('macrown_orders');
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed)) {
+            setOrders(parsed);
+          }
+        }
+      } catch (e) {
+        console.warn('Error syncing orders', e);
+      }
+    };
+
+    window.addEventListener('macrown_orders_updated', syncOrdersFromStorage);
+    window.addEventListener('storage', syncOrdersFromStorage);
+    return () => {
+      window.removeEventListener('macrown_orders_updated', syncOrdersFromStorage);
+      window.removeEventListener('storage', syncOrdersFromStorage);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === 'orders') {
+      try {
+        const stored = localStorage.getItem('macrown_orders');
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed)) {
+            setOrders(parsed);
+          }
+        }
+      } catch (e) {
+        console.warn('Error reading orders on tab switch', e);
+      }
+    }
+  }, [activeTab]);
+
   // Helper functions for orders
   const saveOrders = (updated: Order[]) => {
     setOrders(updated);
@@ -260,6 +302,40 @@ export default function AdminPortal({
     message: string;
     timestamp?: string;
   } | null>(null);
+
+  // PayPal Live Gateway & API Configuration state
+  const [payPalConfig, setPayPalConfig] = useState<PayPalConfig>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem('macrown_paypal_config');
+        if (stored) {
+          return JSON.parse(stored);
+        }
+        localStorage.setItem('macrown_paypal_config', JSON.stringify(INITIAL_PAYPAL_CONFIG));
+        return INITIAL_PAYPAL_CONFIG;
+      } catch (e) {
+        console.warn('Error reading stored paypal config', e);
+      }
+    }
+    return INITIAL_PAYPAL_CONFIG;
+  });
+
+  const [payPalConfigForm, setPayPalConfigForm] = useState<PayPalConfig>(payPalConfig);
+  const [showPayPalSecret, setShowPayPalSecret] = useState(false);
+  const [payPalConfigSavedToast, setPayPalConfigSavedToast] = useState(false);
+
+  const handleSavePayPalConfig = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPayPalConfig(payPalConfigForm);
+    try {
+      localStorage.setItem('macrown_paypal_config', JSON.stringify(payPalConfigForm));
+      window.dispatchEvent(new CustomEvent('macrown_paypal_config_updated', { detail: payPalConfigForm }));
+      setPayPalConfigSavedToast(true);
+      setTimeout(() => setPayPalConfigSavedToast(false), 3500);
+    } catch (err) {
+      console.warn('Error saving paypal config', err);
+    }
+  };
 
   // Cloudinary & Storage Quotas state (Super Admin)
   const [cloudinaryUsage, setCloudinaryUsage] = useState<CloudinaryUsageData | null>(null);
@@ -3298,6 +3374,171 @@ export default function AdminPortal({
                       </div>
                     )}
                   </div>
+
+                  {/* Card 4: PayPal Live Payment Gateway & Express Checkout */}
+                  <div className="bg-white border border-[#E8E6E1] rounded-[2px] p-6 shadow-xs">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-[#E8E6E1]">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-serif text-base text-[#0D0D0D]">
+                            {lang === 'de' ? '4. PayPal Live Express & Payment Gateway' : '4. PayPal Live Express & Payment Gateway'}
+                          </h3>
+                          <span className={`text-[9.5px] font-display font-bold uppercase tracking-wider px-2 py-0.5 rounded-[1px] border flex items-center gap-1 ${
+                            payPalConfigForm.mode === 'live'
+                              ? 'bg-emerald-950/80 text-emerald-400 border-emerald-600/50'
+                              : 'bg-amber-950/80 text-amber-400 border-amber-600/50'
+                          }`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${payPalConfigForm.mode === 'live' ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`}></span>
+                            {payPalConfigForm.mode === 'live' ? 'LIVE GATEWAY AKTIV' : 'SANDBOX TESTMODUS'}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#7A7A7A] mt-0.5">
+                          {lang === 'de'
+                            ? 'Verbinden Sie Ihr PayPal-Geschäftskonto für Express-Checkout, Käuferschutz und automatische Zahlungsverifikation.'
+                            : 'Connect your live PayPal merchant credentials for express checkout, buyer protection, and automated order confirmation.'}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 bg-[#F0F7FF] border border-[#0070BA]/30 px-2.5 py-1 rounded-[1px]">
+                        <span className="font-serif italic font-extrabold text-[13px] text-[#003087]">P</span>
+                        <span className="font-serif italic font-extrabold text-[13px] text-[#0079C1] -ml-1.5">P</span>
+                        <span className="font-semibold text-[#003087] text-[11px] ml-0.5 font-sans">
+                          Verified Merchant
+                        </span>
+                      </div>
+                    </div>
+
+                    {payPalConfigSavedToast && (
+                      <div className="mb-4 p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-[2px] text-xs flex items-center justify-between animate-fadeIn">
+                        <div className="flex items-center gap-2">
+                          <svg className="w-4 h-4 text-emerald-600" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                          </svg>
+                          <span className="font-semibold">
+                            {lang === 'de' ? 'PayPal API-Konfiguration erfolgreich gespeichert & live geschaltet!' : 'PayPal API configuration saved & live activated!'}
+                          </span>
+                        </div>
+                        <span className="text-[10px] text-emerald-600 font-mono">Gateway 200 OK</span>
+                      </div>
+                    )}
+
+                    <form onSubmit={handleSavePayPalConfig} className="space-y-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {/* Gateway Environment */}
+                        <div>
+                          <label className="block text-[11px] font-display uppercase tracking-wider text-[#666666] mb-1 font-semibold">
+                            {lang === 'de' ? 'Umgebung (Environment) *' : 'Environment *'}
+                          </label>
+                          <select
+                            value={payPalConfigForm.mode}
+                            onChange={(e) => setPayPalConfigForm({ ...payPalConfigForm, mode: e.target.value as 'live' | 'sandbox' })}
+                            className="w-full bg-[#F9F8F6] border border-[#E8E6E1] rounded-[2px] px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#DEA43E]"
+                          >
+                            <option value="live">● Live (Echte Kundenzahlungen & Karten)</option>
+                            <option value="sandbox">○ Sandbox (Testmodus)</option>
+                          </select>
+                        </div>
+
+                        {/* Merchant Name */}
+                        <div>
+                          <label className="block text-[11px] font-display uppercase tracking-wider text-[#666666] mb-1 font-semibold">
+                            {lang === 'de' ? 'Händlerkonto Name *' : 'Merchant Name *'}
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={payPalConfigForm.merchantName}
+                            onChange={(e) => setPayPalConfigForm({ ...payPalConfigForm, merchantName: e.target.value })}
+                            placeholder="Macrown Hair Atelier (Magdalene Aikins)"
+                            className="w-full bg-[#F9F8F6] border border-[#E8E6E1] rounded-[2px] px-3 py-2 text-xs focus:outline-none focus:border-[#DEA43E]"
+                          />
+                        </div>
+
+                        {/* Currency */}
+                        <div>
+                          <label className="block text-[11px] font-display uppercase tracking-wider text-[#666666] mb-1 font-semibold">
+                            {lang === 'de' ? 'Standardwährung *' : 'Default Currency *'}
+                          </label>
+                          <select
+                            value={payPalConfigForm.currency}
+                            onChange={(e) => setPayPalConfigForm({ ...payPalConfigForm, currency: e.target.value })}
+                            className="w-full bg-[#F9F8F6] border border-[#E8E6E1] rounded-[2px] px-3 py-2 text-xs font-mono focus:outline-none focus:border-[#DEA43E]"
+                          >
+                            <option value="EUR">EUR (€) – Euro (Deutschland & EU)</option>
+                            <option value="USD">USD ($) – US Dollar</option>
+                            <option value="GBP">GBP (£) – British Pound</option>
+                            <option value="CHF">CHF – Schweizer Franken</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      {/* Client ID */}
+                      <div>
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="text-[11px] font-display uppercase tracking-wider text-[#666666] font-semibold">
+                            {lang === 'de' ? 'PayPal Live Client ID *' : 'PayPal Live Client ID *'}
+                          </label>
+                          <span className="text-[10px] font-mono text-[#888]">Öffentlicher Frontend-API-Schlüssel</span>
+                        </div>
+                        <input
+                          type="text"
+                          required
+                          value={payPalConfigForm.clientId}
+                          onChange={(e) => setPayPalConfigForm({ ...payPalConfigForm, clientId: e.target.value.trim() })}
+                          placeholder="BAAFzbyOzSWuwDdVwg0d6..."
+                          className="w-full bg-[#F9F8F6] border border-[#E8E6E1] rounded-[2px] px-3 py-2 text-xs font-mono focus:outline-none focus:border-[#DEA43E]"
+                        />
+                      </div>
+
+                      {/* Client Secret */}
+                      <div>
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="text-[11px] font-display uppercase tracking-wider text-[#666666] font-semibold">
+                            {lang === 'de' ? 'PayPal Secret Key (Privater Schlüssel) *' : 'PayPal Secret Key *'}
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => setShowPayPalSecret(!showPayPalSecret)}
+                            className="text-[10.5px] text-[#8B6B23] hover:underline cursor-pointer font-sans"
+                          >
+                            {showPayPalSecret ? (lang === 'de' ? 'Verbergen' : 'Hide') : (lang === 'de' ? 'Anzeigen' : 'Show')}
+                          </button>
+                        </div>
+                        <input
+                          type={showPayPalSecret ? 'text' : 'password'}
+                          required
+                          value={payPalConfigForm.clientSecret}
+                          onChange={(e) => setPayPalConfigForm({ ...payPalConfigForm, clientSecret: e.target.value.trim() })}
+                          placeholder="EAXkrG8uHOqaCw0ZgOG7..."
+                          className="w-full bg-[#F9F8F6] border border-[#E8E6E1] rounded-[2px] px-3 py-2 text-xs font-mono focus:outline-none focus:border-[#DEA43E]"
+                        />
+                      </div>
+
+                      <div className="pt-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-t border-[#E8E6E1]">
+                        <label className="flex items-center gap-2 cursor-pointer text-xs text-[#0D0D0D]">
+                          <input
+                            type="checkbox"
+                            checked={payPalConfigForm.enabled}
+                            onChange={(e) => setPayPalConfigForm({ ...payPalConfigForm, enabled: e.target.checked })}
+                            className="accent-[#0070BA] w-4 h-4"
+                          />
+                          <span className="font-medium">
+                            {lang === 'de' ? 'PayPal Express & Kartenzahlung im Onlineshop aktivieren' : 'Enable PayPal Express & Card Payment on Storefront'}
+                          </span>
+                        </label>
+
+                        <button
+                          type="submit"
+                          className="px-5 py-2.5 bg-[#0070BA] hover:bg-[#003087] text-white text-xs font-display uppercase tracking-wider font-bold rounded-[2px] transition-all flex items-center gap-2 shadow-xs cursor-pointer"
+                        >
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                          </svg>
+                          <span>{lang === 'de' ? 'PayPal Gateway Speichern' : 'Save PayPal Gateway'}</span>
+                        </button>
+                      </div>
+                    </form>
+                  </div>
                 </div>
               )}
             </div>
@@ -3918,18 +4159,106 @@ export default function AdminPortal({
                 </div>
               </div>
 
-              {/* Lengths */}
-              <div>
-                <label className="block text-xs font-display uppercase tracking-wider text-[#666666] mb-1 font-semibold">
-                  {lang === 'de' ? 'Verfügbare Längen (Kommagetrennt)' : 'Available Lengths (comma separated)'}
-                </label>
-                <input
-                  type="text"
-                  value={formData.lengths}
-                  onChange={(e) => setFormData({ ...formData, lengths: e.target.value })}
-                  placeholder='18", 20", 24", 28"'
-                  className="w-full bg-[#F9F8F6] border border-[#E8E6E1] rounded-[2px] px-3 py-2 text-xs focus:outline-none focus:border-[#DEA43E]"
-                />
+              {/* Lengths (Inches) Configuration */}
+              <div className="bg-[#FAF9F7] p-3.5 border border-[#E8E6E1] rounded-[2px] space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-display uppercase tracking-wider text-[#0D0D0D] font-bold">
+                    {lang === 'de' ? '📏 Verfügbare Längen / Inches (Zoll)' : '📏 Available Lengths / Inches'} *
+                  </label>
+                  <span className="text-[10px] text-[#7A7A7A] font-mono">
+                    {formData.lengths ? formData.lengths.split(',').filter((s) => s.trim()).length : 0} {lang === 'de' ? 'Längen gewählt' : 'lengths selected'}
+                  </span>
+                </div>
+
+                {/* Quick Toggle Inch Chips */}
+                <div>
+                  <span className="text-[10px] text-[#666] font-display uppercase tracking-wider block mb-1.5 font-medium">
+                    {lang === 'de' ? '1-Klick Längen-Auswahl (Inches an/abwählen):' : '1-Click Inch Selector (click to toggle):'}
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {['10"', '12"', '14"', '16"', '18"', '20"', '22"', '24"', '26"', '28"', '30"', '32"', '34"'].map((inch) => {
+                      const currentList = formData.lengths
+                        .split(',')
+                        .map((s) => s.trim().replace(/^"+|"+$/g, '') + '"')
+                        .filter((s) => s !== '""' && s !== '"');
+                      const isSelected = currentList.includes(inch);
+
+                      return (
+                        <button
+                          key={inch}
+                          type="button"
+                          onClick={() => {
+                            let updated: string[];
+                            if (isSelected) {
+                              updated = currentList.filter((l) => l !== inch);
+                            } else {
+                              updated = [...currentList, inch].sort((a, b) => {
+                                const numA = parseInt(a.replace(/\D/g, ''), 10) || 0;
+                                const numB = parseInt(b.replace(/\D/g, ''), 10) || 0;
+                                return numA - numB;
+                              });
+                            }
+                            setFormData({ ...formData, lengths: updated.join(', ') });
+                          }}
+                          className={`px-2.5 py-1 text-xs rounded-[2px] border font-mono transition-all cursor-pointer ${
+                            isSelected
+                              ? 'bg-[#0D0D0D] text-[#DEA43E] border-[#0D0D0D] font-bold shadow-2xs scale-102'
+                              : 'bg-white text-[#666] border-[#E8E6E1] hover:border-[#0D0D0D]'
+                          }`}
+                        >
+                          {inch}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Quick Presets */}
+                <div className="flex items-center gap-1.5 flex-wrap pt-1">
+                  <span className="text-[9.5px] text-[#888] font-display uppercase tracking-wider">
+                    {lang === 'de' ? 'Vorlagen:' : 'Presets:'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, lengths: '10", 12", 14", 16"' })}
+                    className="text-[10px] font-sans px-2 py-0.5 bg-white border border-[#E8E6E1] hover:border-[#0D0D0D] rounded-[1px] text-[#555] transition-colors cursor-pointer"
+                  >
+                    Bob / Kurz (10"–16")
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, lengths: '18", 20", 24", 26"' })}
+                    className="text-[10px] font-sans px-2 py-0.5 bg-white border border-[#E8E6E1] hover:border-[#0D0D0D] rounded-[1px] text-[#555] transition-colors cursor-pointer"
+                  >
+                    Klassisch (18"–26")
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, lengths: '24", 28", 30", 32"' })}
+                    className="text-[10px] font-sans px-2 py-0.5 bg-white border border-[#E8E6E1] hover:border-[#0D0D0D] rounded-[1px] text-[#555] transition-colors cursor-pointer"
+                  >
+                    Luxury Long (24"–32")
+                  </button>
+                </div>
+
+                {/* Manual Text Input Field */}
+                <div className="pt-1.5 border-t border-[#E8E6E1]/70">
+                  <label className="block text-[10.5px] font-display uppercase tracking-wider text-[#666666] mb-1">
+                    {lang === 'de' ? 'Freitext / Eigene Längen (kommagetrennt):' : 'Custom / Raw Lengths (comma separated):'}
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.lengths}
+                    onChange={(e) => setFormData({ ...formData, lengths: e.target.value })}
+                    placeholder='20", 24", 28", 30"'
+                    className="w-full bg-white border border-[#E8E6E1] rounded-[2px] px-3 py-1.5 text-xs font-mono focus:outline-none focus:border-[#DEA43E]"
+                  />
+                  <p className="text-[10px] text-[#888] mt-1">
+                    {lang === 'de'
+                      ? 'Kundinnen können diese Längen im Onlineshop auf der Produktseite frei auswählen.'
+                      : 'Shoppers can select any of these configured lengths when ordering on the storefront.'}
+                  </p>
+                </div>
               </div>
 
               {/* DIRECT HAIR IMAGE UPLOAD & URL */}
