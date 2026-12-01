@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
-import type { Product, Lang, Order, PayPalConfig } from '../data';
+import type { Product, Lang, Order, PayPalConfig, ActivityLog } from '../data';
 import { INITIAL_ORDERS, INITIAL_PAYPAL_CONFIG } from '../data';
 import PrintableReceipt from './PrintableReceipt';
-import { syncOrderToFirestore } from '../services/firestoreService';
+import { syncOrderToFirestore, syncActivityLogToFirestore } from '../services/firestoreService';
 
 export interface CartItem {
   product: Product;
@@ -197,6 +197,29 @@ export default function CartDrawer({
 
     // Persist to Cloud Firestore for cross-device real-time sync
     syncOrderToFirestore(newOrder);
+
+    // Record audit event in activity log
+    const orderLog: ActivityLog = {
+      id: `log-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
+      timestamp: new Date().toISOString(),
+      category: 'order',
+      action: 'ORDER_CAPTURED',
+      description: `Neue Online-Bestellung ${newOrder.id} (${(newOrder.totalCents / 100).toFixed(2)} €) eingegangen.`,
+      actor: newOrder.customer.email || 'Online-Kundin',
+      targetId: newOrder.id,
+      targetType: 'order',
+      targetLabel: `Bestellung ${newOrder.id}`,
+      status: 'success',
+    };
+
+    try {
+      const storedLogs = localStorage.getItem('macrown_activity_logs');
+      const parsedLogs = storedLogs ? JSON.parse(storedLogs) : [];
+      localStorage.setItem('macrown_activity_logs', JSON.stringify([orderLog, ...parsedLogs]));
+      window.dispatchEvent(new CustomEvent('macrown_logs_updated', { detail: orderLog }));
+    } catch {}
+
+    syncActivityLogToFirestore(orderLog);
 
     // Automatically update stock in product catalog
     try {

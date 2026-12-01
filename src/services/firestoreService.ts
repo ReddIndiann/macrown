@@ -9,11 +9,12 @@ import {
   orderBy,
 } from 'firebase/firestore';
 import { db } from '../firebase';
-import type { Order, OrderStatus, Product, SentMailRecord } from '../data';
+import type { Order, OrderStatus, Product, SentMailRecord, ActivityLog } from '../data';
 
 const ORDERS_COLLECTION = 'orders';
 const PRODUCTS_COLLECTION = 'products';
 const EMAILS_COLLECTION = 'sent_emails';
+const ACTIVITY_LOGS_COLLECTION = 'activity_logs';
 
 /**
  * Persists an order to Firebase Firestore and dispatches cross-tab update
@@ -170,6 +171,50 @@ export function listenToEmailLogsFromFirestore(
     );
   } catch (error) {
     console.warn('Failed to attach Firestore email listener:', error);
+    return () => {};
+  }
+}
+
+/**
+ * Persists an activity/audit log record to Firebase Firestore
+ */
+export async function syncActivityLogToFirestore(log: ActivityLog): Promise<void> {
+  try {
+    const logRef = doc(db, ACTIVITY_LOGS_COLLECTION, log.id);
+    await setDoc(logRef, {
+      ...log,
+      recordedAt: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.warn('Firestore activity log sync notice:', error);
+  }
+}
+
+/**
+ * Real-time listener for audit and activity logs across all admin devices
+ */
+export function listenToActivityLogsFromFirestore(
+  onUpdate: (logs: ActivityLog[]) => void
+): () => void {
+  try {
+    const q = query(collection(db, ACTIVITY_LOGS_COLLECTION), orderBy('timestamp', 'desc'));
+    return onSnapshot(
+      q,
+      (snapshot) => {
+        const remoteLogs: ActivityLog[] = [];
+        snapshot.forEach((d) => {
+          remoteLogs.push(d.data() as ActivityLog);
+        });
+        if (remoteLogs.length > 0) {
+          onUpdate(remoteLogs);
+        }
+      },
+      (error) => {
+        console.warn('Firestore activity logs listener notice:', error);
+      }
+    );
+  } catch (error) {
+    console.warn('Failed to attach Firestore activity logs listener:', error);
     return () => {};
   }
 }

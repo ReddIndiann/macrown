@@ -1,6 +1,6 @@
 import type { Lang, AdminRole } from '../data';
 
-export type AdminTab = 'inventory' | 'orders' | 'mail' | 'content' | 'analytics' | 'categories' | 'config' | 'team' | 'settings';
+export type AdminTab = 'inventory' | 'orders' | 'mail' | 'content' | 'analytics' | 'categories' | 'config' | 'team' | 'settings' | 'logs';
 
 interface AdminSidebarProps {
   activeTab: AdminTab;
@@ -126,6 +126,23 @@ export default function AdminSidebar({
       ),
       badge: needsAttention > 0 ? `${needsAttention} Warnung` : undefined,
       badgeColor: 'bg-amber-900/60 text-amber-300 border border-amber-600/40',
+    },
+    {
+      id: 'logs' as AdminTab,
+      labelDe: 'Aktivität & Audit Logs',
+      labelEn: 'Activity & Audit Logs',
+      icon: (
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.7}
+            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"
+          />
+        </svg>
+      ),
+      badge: 'Audit',
+      badgeColor: 'bg-emerald-950/80 text-emerald-400 border border-emerald-700/50 font-bold text-[9.5px]',
     },
     {
       id: 'categories' as AdminTab,

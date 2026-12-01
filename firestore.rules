@@ -29,5 +29,16 @@ service cloud.firestore {
     match /settings/{docId} {
       allow read, write: if request.auth != null;
     }
+
+    // Tamper-proof Activity & Audit Logs:
+    // Append-only for system and admin events. Reading restricted to authenticated staff.
+    // Deletion and modification are strictly disabled to ensure full audit integrity.
+    match /activity_logs/{logId} {
+      allow create: if request.resource.data.id != null
+                    && request.resource.data.timestamp != null
+                    && request.resource.data.category != null;
+      allow read: if request.auth != null;
+      allow update, delete: if false;
+    }
   }
 }

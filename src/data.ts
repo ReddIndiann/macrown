@@ -969,3 +969,77 @@ export const INITIAL_ADMIN_USERS: AdminUser[] = [
   },
 ];
 
+export type LogCategory = 'order' | 'inventory' | 'auth' | 'email' | 'system';
+
+export interface ActivityLog {
+  id: string;
+  timestamp: string;
+  category: LogCategory;
+  action: string;
+  description: string;
+  actor: string;
+  targetId?: string;
+  targetType?: 'order' | 'product' | 'email' | 'admin' | 'system';
+  targetLabel?: string;
+  status?: 'success' | 'warning' | 'info';
+}
+
+export const INITIAL_ACTIVITY_LOGS: ActivityLog[] = [
+  {
+    id: 'log-101',
+    timestamp: '2026-11-30T12:45:00.000Z',
+    category: 'auth',
+    action: 'ADMIN_SIGN_IN',
+    description: 'Erfolgreiche Anmeldung am Macrown Atelier OS',
+    actor: 'info@macrown.net',
+    targetType: 'admin',
+    status: 'success',
+  },
+  {
+    id: 'log-102',
+    timestamp: '2026-11-30T11:36:00.000Z',
+    category: 'order',
+    action: 'ORDER_CAPTURED',
+    description: 'Neue Bestellung eingegangen und via PayPal beglichen (139,00 €)',
+    actor: 'Kundin (Online-Store)',
+    targetId: 'MC-849201',
+    targetType: 'order',
+    targetLabel: 'Bestellung MC-849201',
+    status: 'success',
+  },
+  {
+    id: 'log-103',
+    timestamp: '2026-11-30T10:15:00.000Z',
+    category: 'inventory',
+    action: 'STOCK_SYNC',
+    description: 'Lagerbestand nach Bestellung automatisch dekrementiert (-1)',
+    actor: 'System (Checkout Sync)',
+    targetId: '1',
+    targetType: 'product',
+    targetLabel: 'GODFIDENCE Perücke – Body Wave HD Lace',
+    status: 'info',
+  },
+  {
+    id: 'log-104',
+    timestamp: '2026-11-29T16:20:00.000Z',
+    category: 'email',
+    action: 'DISPATCH_SENT',
+    description: 'Auftragsbestätigung & Pflege-Guide an Kundin zugestellt',
+    actor: 'info@macrown.net',
+    targetId: 'mail-care-8492',
+    targetType: 'email',
+    targetLabel: 'aaliyah.dubois@lux-mail.de',
+    status: 'success',
+  },
+  {
+    id: 'log-105',
+    timestamp: '2026-11-28T14:10:00.000Z',
+    category: 'system',
+    action: 'CLOUD_DEPLOY',
+    description: 'Cloud Firestore Sicherheitsregeln und RBAC aktiv geschaltet',
+    actor: 'Daniel Kojo (Owner)',
+    targetType: 'system',
+    status: 'success',
+  },
+];
+

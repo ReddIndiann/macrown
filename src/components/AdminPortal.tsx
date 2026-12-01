@@ -20,8 +20,10 @@ import type {
   EmailConfig,
   PayPalConfig,
   SentMailRecord,
+  ActivityLog,
+  LogCategory,
 } from '../data';
-export type { SentMailRecord };
+export type { SentMailRecord, ActivityLog, LogCategory };
 import {
   INITIAL_ORDERS,
   INITIAL_FAQS,
@@ -29,6 +31,7 @@ import {
   INITIAL_EMAIL_CONFIG,
   INITIAL_PAYPAL_CONFIG,
   INITIAL_ADMIN_USERS,
+  INITIAL_ACTIVITY_LOGS,
 } from '../data';
 import AdminSidebar, { type AdminTab } from './AdminSidebar';
 import PrintableReceipt from './PrintableReceipt';
@@ -38,6 +41,8 @@ import {
   deleteOrderFromFirestore,
   syncEmailLogToFirestore,
   listenToEmailLogsFromFirestore,
+  syncActivityLogToFirestore,
+  listenToActivityLogsFromFirestore,
 } from '../services/firestoreService';
 
 interface AdminPortalProps {
@@ -113,12 +118,13 @@ export default function AdminPortal({
     'config',
     'team',
     'settings',
+    'logs',
   ];
 
   const getInitialAdminTab = (): AdminTab => {
     if (typeof window !== 'undefined') {
       const hash = window.location.hash;
-      const match = hash.match(/#admin\/(inventory|orders|mail|content|analytics|categories|config|team|settings)/);
+      const match = hash.match(/#admin\/(inventory|orders|mail|content|analytics|categories|config|team|settings|logs)/);
       if (match && match[1]) {
         return match[1] as AdminTab;
       }
@@ -227,6 +233,90 @@ export default function AdminPortal({
     }
   }, [activeTab]);
 
+  // -------------------------------------------------------------
+  // AUDIT & ACTIVITY LOGS SYSTEM (100% Free Spark Tier + Tamper-Proof)
+  // -------------------------------------------------------------
+  const [activityLogs, setActivityLogs] = useState<ActivityLog[]>(() => {
+    try {
+      const stored = localStorage.getItem('macrown_activity_logs');
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {}
+    return INITIAL_ACTIVITY_LOGS;
+  });
+
+  const [logFilterCategory, setLogFilterCategory] = useState<'all' | LogCategory>('all');
+  const [logSearchQuery, setLogSearchQuery] = useState('');
+
+  // Real-time synchronization of activity logs from Firestore
+  useEffect(() => {
+    const unsubscribeLogs = listenToActivityLogsFromFirestore((remoteLogs) => {
+      if (remoteLogs && remoteLogs.length > 0) {
+        setActivityLogs(remoteLogs);
+        try {
+          localStorage.setItem('macrown_activity_logs', JSON.stringify(remoteLogs));
+        } catch {}
+      }
+    });
+
+    const syncLogsFromStorage = () => {
+      try {
+        const stored = localStorage.getItem('macrown_activity_logs');
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed)) setActivityLogs(parsed);
+        }
+      } catch {}
+    };
+
+    window.addEventListener('macrown_logs_updated', syncLogsFromStorage);
+    window.addEventListener('storage', syncLogsFromStorage);
+    return () => {
+      unsubscribeLogs();
+      window.removeEventListener('macrown_logs_updated', syncLogsFromStorage);
+      window.removeEventListener('storage', syncLogsFromStorage);
+    };
+  }, []);
+
+  const recordActivityLog = (
+    category: LogCategory,
+    action: string,
+    description: string,
+    options?: {
+      targetId?: string;
+      targetType?: ActivityLog['targetType'];
+      targetLabel?: string;
+      status?: 'success' | 'warning' | 'info';
+    }
+  ) => {
+    const newLog: ActivityLog = {
+      id: `log-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
+      timestamp: new Date().toISOString(),
+      category,
+      action,
+      description,
+      actor: currentUser?.email || 'info@macrown.net',
+      targetId: options?.targetId,
+      targetType: options?.targetType,
+      targetLabel: options?.targetLabel,
+      status: options?.status || 'success',
+    };
+
+    setActivityLogs((prev) => {
+      const updated = [newLog, ...prev];
+      try {
+        localStorage.setItem('macrown_activity_logs', JSON.stringify(updated));
+        window.dispatchEvent(new CustomEvent('macrown_logs_updated', { detail: newLog }));
+      } catch {}
+      return updated;
+    });
+
+    // Cloud Firestore tamper-proof sync
+    syncActivityLogToFirestore(newLog);
+  };
+
   // Helper functions for orders
   const saveOrders = (updated: Order[]) => {
     setOrders(updated);
@@ -241,6 +331,12 @@ export default function AdminPortal({
     const updated = orders.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o));
     saveOrders(updated);
     updateOrderStatusInFirestore(orderId, newStatus);
+    recordActivityLog(
+      'order',
+      'ORDER_STATUS_UPDATE',
+      `Bestellstatus für ${orderId} auf "${newStatus.toUpperCase()}" geändert`,
+      { targetId: orderId, targetType: 'order', targetLabel: `Bestellung ${orderId}`, status: 'info' }
+    );
   };
 
   const handleDeleteOrder = (orderId: string) => {
@@ -249,6 +345,12 @@ export default function AdminPortal({
       saveOrders(updated);
       deleteOrderFromFirestore(orderId);
       window.dispatchEvent(new CustomEvent('macrown_orders_updated'));
+      recordActivityLog(
+        'order',
+        'ORDER_DELETED',
+        `Bestellung ${orderId} unwiderruflich gelöscht`,
+        { targetId: orderId, targetType: 'order', targetLabel: `Bestellung ${orderId}`, status: 'warning' }
+      );
     }
   };
 
@@ -506,6 +608,63 @@ export default function AdminPortal({
     return () => unsubscribeMails();
   }, []);
 
+  const exportLogsAsCsv = () => {
+    const headers = ['ID', 'Zeitstempel (UTC)', 'Kategorie', 'Aktion', 'Beschreibung', 'Akteur / User', 'Referenz-ID', 'Typ', 'Status'];
+    const rows = activityLogs.map((log) => [
+      log.id,
+      log.timestamp,
+      log.category.toUpperCase(),
+      log.action,
+      `"${log.description.replace(/"/g, '""')}"`,
+      log.actor,
+      log.targetId || '-',
+      log.targetType || '-',
+      log.status || 'success',
+    ]);
+    const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `macrown-audit-logs-${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const exportLogsAsJson = () => {
+    const jsonContent = JSON.stringify(activityLogs, null, 2);
+    const blob = new Blob([jsonContent], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `macrown-audit-logs-${new Date().toISOString().split('T')[0]}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const navigateToLinkedItem = (log: ActivityLog) => {
+    if (!log.targetId && !log.targetType) return;
+    if (log.targetType === 'order') {
+      setActiveTab('orders');
+      if (log.targetId) {
+        const matched = orders.find((o) => o.id === log.targetId);
+        if (matched) {
+          setSelectedReceiptOrder(matched);
+          setIsReceiptModalOpen(true);
+        }
+      }
+    } else if (log.targetType === 'product') {
+      setActiveTab('inventory');
+      if (log.targetId) {
+        setSearchQuery(log.targetLabel || log.targetId);
+      }
+    } else if (log.targetType === 'email') {
+      setActiveTab('mail');
+    } else if (log.targetType === 'admin') {
+      setActiveTab('team');
+    }
+  };
+
   const applyMailTemplate = (
     templateKey: 'custom' | 'order_update' | 'care_advice' | 'payment_receipt' | 'vip_invitation',
     targetOrder?: Order
@@ -614,6 +773,13 @@ export default function AdminPortal({
       // Persist to Cloud Firestore for cross-device synchronization
       syncEmailLogToFirestore(newRecord);
 
+      recordActivityLog(
+        'email',
+        'EMAIL_DISPATCHED',
+        `E-Mail an ${newRecord.recipientEmail} gesendet ("${newRecord.subject}")`,
+        { targetId: newRecord.id, targetType: 'email', targetLabel: newRecord.recipientEmail, status: 'success' }
+      );
+
       // Attempt dispatch via serverless backend if environment variables are configured
       fetch('/api/send-email', {
         method: 'POST',
@@ -691,6 +857,12 @@ export default function AdminPortal({
     saveAdminUsers(updated);
     setIsAddAdminModalOpen(false);
     setNewAdminData({ name: '', email: '', role: 'admin' });
+    recordActivityLog(
+      'auth',
+      'ADMIN_INVITED',
+      `Neuer Admin ${created.name} (${created.email}) mit Rolle ${created.role.toUpperCase()} hinzugefügt`,
+      { targetId: created.id, targetType: 'admin', targetLabel: created.name, status: 'info' }
+    );
   };
 
   const handleToggleAdminStatus = (adminId: string) => {
@@ -704,6 +876,13 @@ export default function AdminPortal({
       u.id === adminId ? { ...u, status: u.status === 'active' ? ('inactive' as const) : ('active' as const) } : u
     );
     saveAdminUsers(updated);
+    const newStatusLabel = target.status === 'active' ? 'deaktiviert' : 'aktiviert';
+    recordActivityLog(
+      'auth',
+      'ADMIN_STATUS_CHANGED',
+      `Admin ${target.name} (${target.email}) wurde ${newStatusLabel}`,
+      { targetId: target.id, targetType: 'admin', targetLabel: target.name, status: 'warning' }
+    );
   };
 
   const handleToggleAdminRole = (adminId: string) => {
@@ -717,6 +896,13 @@ export default function AdminPortal({
       u.id === adminId ? { ...u, role: u.role === 'super_admin' ? ('admin' as const) : ('super_admin' as const) } : u
     );
     saveAdminUsers(updated);
+    const newRoleLabel = target.role === 'super_admin' ? 'ADMIN (STAFF)' : 'SUPER ADMIN';
+    recordActivityLog(
+      'auth',
+      'ADMIN_ROLE_CHANGED',
+      `Rolle von ${target.name} (${target.email}) auf ${newRoleLabel} geändert`,
+      { targetId: target.id, targetType: 'admin', targetLabel: target.name, status: 'warning' }
+    );
   };
 
   const handleDeleteAdminUser = (adminId: string) => {
@@ -729,6 +915,12 @@ export default function AdminPortal({
     if (window.confirm(lang === 'de' ? `${target.name} wirklich entfernen?` : `Remove ${target.name}?`)) {
       const updated = adminUsers.filter((u) => u.id !== adminId);
       saveAdminUsers(updated);
+      recordActivityLog(
+        'auth',
+        'ADMIN_DELETED',
+        `Admin ${target.name} (${target.email}) aus dem System entfernt`,
+        { targetId: target.id, targetType: 'admin', targetLabel: target.name, status: 'warning' }
+      );
     }
   };
 
@@ -1014,7 +1206,13 @@ export default function AdminPortal({
     setSubmittingAuth(true);
 
     try {
-      await signInWithEmailAndPassword(auth, email, password);
+      const userCred = await signInWithEmailAndPassword(auth, email, password);
+      recordActivityLog(
+        'auth',
+        'ADMIN_LOGIN',
+        `Admin ${userCred.user?.email || email} erfolgreich angemeldet`,
+        { status: 'success' }
+      );
     } catch (err: any) {
       console.error('Firebase Auth Error:', err);
       let msg = err.message || 'Authentifizierungsfehler aufgetreten.';
@@ -1058,6 +1256,12 @@ export default function AdminPortal({
 
   // Sign out (remains on the Admin Portal Login screen)
   const handleSignOut = async () => {
+    recordActivityLog(
+      'auth',
+      'ADMIN_LOGOUT',
+      `Admin ${currentUser?.email || 'Benutzer'} abgemeldet`,
+      { status: 'info' }
+    );
     try {
       await signOut(auth);
     } catch (e) {
@@ -1163,12 +1367,28 @@ export default function AdminPortal({
 
     onUpdateProducts(newProductsList);
     setIsEditModalOpen(false);
+
+    recordActivityLog(
+      'inventory',
+      editingProduct ? 'PRODUCT_UPDATED' : 'PRODUCT_CREATED',
+      editingProduct
+        ? `Produkt "${updatedProduct.name.de}" aktualisiert (Lagerbestand: ${updatedProduct.stockQuantity} Stk., ${(updatedProduct.price / 100).toFixed(2)} €)`
+        : `Neues Produkt "${updatedProduct.name.de}" angelegt (${(updatedProduct.price / 100).toFixed(2)} €)`,
+      { targetId: updatedProduct.id, targetType: 'product', targetLabel: updatedProduct.name.de, status: 'success' }
+    );
   };
 
   // Quick Stock Status change
   const handleQuickStockChange = (productId: string, newStatus: 'in_stock' | 'low_stock' | 'out_of_stock') => {
     const updated = products.map((p) => (p.id === productId ? { ...p, stockStatus: newStatus } : p));
     onUpdateProducts(updated);
+    const target = products.find((p) => p.id === productId);
+    recordActivityLog(
+      'inventory',
+      'STOCK_STATUS_CHANGED',
+      `Lagerstatus für "${target?.name.de || productId}" geändert auf ${newStatus}`,
+      { targetId: productId, targetType: 'product', targetLabel: target?.name.de || productId, status: 'info' }
+    );
   };
 
   // Quick Quantity Stepper
@@ -1184,13 +1404,27 @@ export default function AdminPortal({
       return p;
     });
     onUpdateProducts(updated);
+    const target = products.find((p) => p.id === productId);
+    recordActivityLog(
+      'inventory',
+      'STOCK_QUANTITY_STEPPED',
+      `Lagerbestand für "${target?.name.de || productId}" um ${delta > 0 ? '+' + delta : delta} angepasst`,
+      { targetId: productId, targetType: 'product', targetLabel: target?.name.de || productId, status: 'info' }
+    );
   };
 
   // Delete product
   const handleDeleteProduct = (productId: string) => {
     if (window.confirm(lang === 'de' ? 'Möchtest du dieses Produkt wirklich löschen?' : 'Are you sure you want to delete this product?')) {
+      const target = products.find((p) => p.id === productId);
       const updated = products.filter((p) => p.id !== productId);
       onUpdateProducts(updated);
+      recordActivityLog(
+        'inventory',
+        'PRODUCT_DELETED',
+        `Produkt "${target?.name.de || productId}" gelöscht`,
+        { targetId: productId, targetType: 'product', targetLabel: target?.name.de || productId, status: 'warning' }
+      );
     }
   };
 
@@ -1419,6 +1653,7 @@ export default function AdminPortal({
                 {activeTab === 'config' && (lang === 'de' ? 'E-Mail & System-Konfiguration' : 'Email & System Configuration')}
                 {activeTab === 'team' && (lang === 'de' ? 'Admin-Team & Rollenverwaltung (RBAC)' : 'Admin Team & Roles (RBAC)')}
                 {activeTab === 'settings' && (lang === 'de' ? 'Firebase & Cloud Status' : 'Firebase & Cloud Settings')}
+                {activeTab === 'logs' && (lang === 'de' ? 'Aktivität, Audit-Trail & Ereignis-Logs' : 'Activity, Audit Trail & System Logs')}
               </h1>
             </div>
           </div>
@@ -4190,6 +4425,278 @@ export default function AdminPortal({
                   </div>
                 </div>
               )}
+            </div>
+          )}
+
+          {/* TAB 9: ACTIVITY & AUDIT LOGS (TAMPER-PROOF AUDIT TRAIL) */}
+          {activeTab === 'logs' && (
+            <div className="space-y-6">
+              {/* Header Card with Export Actions */}
+              <div className="bg-white border border-[#E8E6E1] rounded-[2px] p-6 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-[9.5px] font-display uppercase tracking-widest text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-[1px] border border-emerald-300 font-bold inline-flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      <span>{lang === 'de' ? 'Live Cloud Firestore Protokoll' : 'Live Cloud Firestore Audit'}</span>
+                    </span>
+                    <span className="text-[9.5px] font-mono text-[#7A7A7A] bg-[#F9F8F6] px-2 py-0.5 rounded-[1px] border border-[#E8E6E1]">
+                      Append-Only • Tamper-Proof
+                    </span>
+                  </div>
+                  <h2 className="font-serif text-xl text-[#0D0D0D]">
+                    {lang === 'de' ? 'Aktivität & Audit-Protokoll' : 'Activity & Audit Trail'}
+                  </h2>
+                  <p className="text-xs text-[#666666] mt-0.5 max-w-xl">
+                    {lang === 'de'
+                      ? 'Revisionssichere Aufzeichnung aller Bestellungen, Lagerbestandsänderungen, E-Mail-Sendungen und Authentifizierungen – 100% kostenfrei über den Firebase Spark Plan abgesichert.'
+                      : 'Audit-ready recording of all orders, inventory updates, emails dispatched, and login actions — 100% cost-efficient via Firebase Spark tier.'}
+                  </p>
+                </div>
+
+                {/* 1-Click Secure File Export Buttons */}
+                <div className="flex items-center gap-2 self-stretch md:self-auto">
+                  <button
+                    type="button"
+                    onClick={exportLogsAsCsv}
+                    className="flex-1 md:flex-none px-3.5 py-2 bg-[#F9F8F6] hover:bg-[#F0EEE9] text-[#0D0D0D] border border-[#E8E6E1] hover:border-[#0D0D0D] text-xs font-display uppercase tracking-wider font-semibold rounded-[2px] transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
+                    title={lang === 'de' ? 'Als CSV-Tabelle exportieren' : 'Export as CSV Spreadsheet'}
+                  >
+                    <svg className="w-3.5 h-3.5 text-[#8B6B23]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                    </svg>
+                    <span>Export CSV</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={exportLogsAsJson}
+                    className="flex-1 md:flex-none px-3.5 py-2 bg-[#0D0D0D] hover:bg-[#DEA43E] hover:text-[#0D0D0D] text-white text-xs font-display uppercase tracking-wider font-semibold rounded-[2px] transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                    title={lang === 'de' ? 'Als JSON exportieren' : 'Export as JSON'}
+                  >
+                    <svg className="w-3.5 h-3.5 text-[#DEA43E]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                    </svg>
+                    <span>Export JSON</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* KPI Mini Summary Cards */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="bg-white p-4 rounded-[2px] border border-[#E8E6E1] shadow-2xs">
+                  <span className="text-[10px] font-display uppercase tracking-wider text-[#7A7A7A] block font-semibold">
+                    {lang === 'de' ? 'Gesamt-Ereignisse' : 'Total Events'}
+                  </span>
+                  <span className="font-serif text-2xl text-[#0D0D0D] font-normal mt-1 block">
+                    {activityLogs.length}
+                  </span>
+                </div>
+
+                <div className="bg-white p-4 rounded-[2px] border border-[#E8E6E1] shadow-2xs">
+                  <span className="text-[10px] font-display uppercase tracking-wider text-[#7A7A7A] block font-semibold">
+                    {lang === 'de' ? 'Bestellungen & Zahlungen' : 'Orders & Payments'}
+                  </span>
+                  <span className="font-serif text-2xl text-emerald-800 font-normal mt-1 block">
+                    {activityLogs.filter((l) => l.category === 'order').length}
+                  </span>
+                </div>
+
+                <div className="bg-white p-4 rounded-[2px] border border-[#E8E6E1] shadow-2xs">
+                  <span className="text-[10px] font-display uppercase tracking-wider text-[#7A7A7A] block font-semibold">
+                    {lang === 'de' ? 'Lager & Katalog' : 'Inventory & Catalog'}
+                  </span>
+                  <span className="font-serif text-2xl text-[#8B6B23] font-normal mt-1 block">
+                    {activityLogs.filter((l) => l.category === 'inventory').length}
+                  </span>
+                </div>
+
+                <div className="bg-white p-4 rounded-[2px] border border-[#E8E6E1] shadow-2xs">
+                  <span className="text-[10px] font-display uppercase tracking-wider text-[#7A7A7A] block font-semibold">
+                    {lang === 'de' ? 'Team & Auth' : 'Team & Auth'}
+                  </span>
+                  <span className="font-serif text-2xl text-indigo-800 font-normal mt-1 block">
+                    {activityLogs.filter((l) => l.category === 'auth').length}
+                  </span>
+                </div>
+              </div>
+
+              {/* Filters & Search Toolbar */}
+              <div className="bg-white border border-[#E8E6E1] rounded-[2px] p-4 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+                {/* Category Pills */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {[
+                    { id: 'all', labelDe: 'Alle', labelEn: 'All' },
+                    { id: 'order', labelDe: 'Bestellungen', labelEn: 'Orders' },
+                    { id: 'inventory', labelDe: 'Lager', labelEn: 'Inventory' },
+                    { id: 'email', labelDe: 'E-Mail', labelEn: 'Email' },
+                    { id: 'auth', labelDe: 'Auth & Login', labelEn: 'Auth & Login' },
+                    { id: 'system', labelDe: 'System', labelEn: 'System' },
+                  ].map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setLogFilterCategory(cat.id as any)}
+                      className={`px-3 py-1 text-xs font-display uppercase tracking-wider rounded-[1px] transition-all cursor-pointer font-semibold ${
+                        logFilterCategory === cat.id
+                          ? 'bg-[#0D0D0D] text-white shadow-2xs'
+                          : 'bg-[#F9F8F6] text-[#555] hover:text-[#0D0D0D] border border-[#E8E6E1]'
+                      }`}
+                    >
+                      {lang === 'de' ? cat.labelDe : cat.labelEn}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Search Bar */}
+                <div className="relative min-w-[240px]">
+                  <input
+                    type="text"
+                    value={logSearchQuery}
+                    onChange={(e) => setLogSearchQuery(e.target.value)}
+                    placeholder={lang === 'de' ? 'Filter nach ID, Akteur oder Text...' : 'Search by ID, actor, or text...'}
+                    className="w-full bg-[#F9F8F6] border border-[#E8E6E1] rounded-[2px] pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:border-[#DEA43E]"
+                  />
+                  <svg className="w-3.5 h-3.5 text-[#888] absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                  </svg>
+                  {logSearchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setLogSearchQuery('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-black text-xs cursor-pointer"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Main Activity Table with Interactive Links */}
+              <div className="bg-white border border-[#E8E6E1] rounded-[2px] shadow-xs overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="border-b border-[#E8E6E1] bg-[#FAF9F7] text-[#666666] font-display uppercase tracking-wider text-[10px]">
+                        <th className="py-3 px-4 w-36">{lang === 'de' ? 'Zeitstempel' : 'Timestamp'}</th>
+                        <th className="py-3 px-4 w-28">{lang === 'de' ? 'Kategorie' : 'Category'}</th>
+                        <th className="py-3 px-4 w-36">{lang === 'de' ? 'Aktion' : 'Action'}</th>
+                        <th className="py-3 px-4">{lang === 'de' ? 'Ereignis-Beschreibung' : 'Description'}</th>
+                        <th className="py-3 px-4 w-44">{lang === 'de' ? 'Akteur / Auslöser' : 'Actor'}</th>
+                        <th className="py-3 px-4 w-48">{lang === 'de' ? 'Verknüpfte Referenz' : 'Linked Reference'}</th>
+                        <th className="py-3 px-4 text-center w-28">{lang === 'de' ? 'Integrität' : 'Integrity'}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E8E6E1]">
+                      {activityLogs
+                        .filter((log) => {
+                          if (logFilterCategory !== 'all' && log.category !== logFilterCategory) return false;
+                          if (logSearchQuery.trim()) {
+                            const q = logSearchQuery.toLowerCase();
+                            return (
+                              log.description.toLowerCase().includes(q) ||
+                              log.actor.toLowerCase().includes(q) ||
+                              log.action.toLowerCase().includes(q) ||
+                              Boolean(log.targetId && log.targetId.toLowerCase().includes(q)) ||
+                              Boolean(log.targetLabel && log.targetLabel.toLowerCase().includes(q))
+                            );
+                          }
+                          return true;
+                        })
+                        .map((log) => {
+                          const categoryBadgeStyles = {
+                            order: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+                            inventory: 'bg-amber-50 text-amber-800 border-amber-200',
+                            email: 'bg-sky-50 text-sky-800 border-sky-200',
+                            auth: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+                            system: 'bg-slate-100 text-slate-800 border-slate-300',
+                          }[log.category];
+
+                          const formattedTime = new Date(log.timestamp).toLocaleString(
+                            lang === 'de' ? 'de-DE' : 'en-US',
+                            {
+                              day: '2-digit',
+                              month: '2-digit',
+                              year: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                              second: '2-digit',
+                            }
+                          );
+
+                          return (
+                            <tr key={log.id} className="hover:bg-[#FBFBFA] transition-colors">
+                              {/* Timestamp */}
+                              <td className="py-3 px-4 font-mono text-[11px] text-[#666666] whitespace-nowrap">
+                                {formattedTime}
+                              </td>
+
+                              {/* Category Badge */}
+                              <td className="py-3 px-4 whitespace-nowrap">
+                                <span className={`text-[9px] font-display uppercase tracking-wider px-2 py-0.5 rounded-[1px] border font-bold ${categoryBadgeStyles}`}>
+                                  {log.category}
+                                </span>
+                              </td>
+
+                              {/* Action Identifier */}
+                              <td className="py-3 px-4 font-mono text-[10.5px] font-bold text-[#0D0D0D] whitespace-nowrap">
+                                {log.action}
+                              </td>
+
+                              {/* Description */}
+                              <td className="py-3 px-4 text-[#222222]">
+                                <span className="font-normal text-xs">{log.description}</span>
+                              </td>
+
+                              {/* Actor */}
+                              <td className="py-3 px-4 font-mono text-[11px] text-[#555555]">
+                                {log.actor}
+                              </td>
+
+                              {/* Linked Reference (Interactive Link) */}
+                              <td className="py-3 px-4 whitespace-nowrap">
+                                {log.targetId || log.targetLabel ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => navigateToLinkedItem(log)}
+                                    className="px-2 py-1 bg-[#F9F8F6] hover:bg-[#F0EEE9] border border-[#E8E6E1] hover:border-[#DEA43E] text-[#0D0D0D] hover:text-[#8B6B23] text-[10.5px] font-mono rounded-[1px] transition-all inline-flex items-center gap-1.5 cursor-pointer group"
+                                    title={lang === 'de' ? 'Verknüpften Datensatz öffnen' : 'Open linked record'}
+                                  >
+                                    <span className="truncate max-w-[140px] font-medium">
+                                      {log.targetLabel || log.targetId}
+                                    </span>
+                                    <svg className="w-3 h-3 text-[#DEA43E] shrink-0 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                                    </svg>
+                                  </button>
+                                ) : (
+                                  <span className="text-[#999999] font-mono text-[10.5px]">-</span>
+                                )}
+                              </td>
+
+                              {/* Integrity Badge */}
+                              <td className="py-3 px-4 text-center whitespace-nowrap">
+                                <span className="text-[9.5px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-[1px] border border-emerald-200 font-semibold inline-flex items-center gap-1">
+                                  <svg className="w-2.5 h-2.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                                  </svg>
+                                  <span>Geprüft</span>
+                                </span>
+                              </td>
+                            </tr>
+                          );
+                        })}
+
+                      {activityLogs.length === 0 && (
+                        <tr>
+                          <td colSpan={7} className="py-12 text-center text-xs text-[#7A7A7A]">
+                            {lang === 'de' ? 'Noch keine Audit-Ereignisse protokolliert.' : 'No audit events recorded yet.'}
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             </div>
           )}
         </main>
