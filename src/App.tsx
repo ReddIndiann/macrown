@@ -39,6 +39,10 @@ export default function App() {
     }
   };
 
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+
   const [isCartOpen, setIsCartOpen] = useState(false);
 
   // Products state (persists to localStorage so admin updates remain active across reloads)
